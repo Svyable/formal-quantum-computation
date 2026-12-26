@@ -14,6 +14,8 @@ jobs:
           persist-credentials: false
       - name: Verify checked out commit
         run: test "$(git rev-parse HEAD)" = "4a67aa2b3a7f676533890443a07472340243911f"
+      - name: Check source tree identity
+        run: test "$(git rev-parse HEAD^{tree})" = "21ef10c859cc7fc708ffb71ad16129d946b432e1"
       - name: Check all files are imported
         run: scripts/check_all_imported.sh
 

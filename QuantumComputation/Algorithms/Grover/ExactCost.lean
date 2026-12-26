@@ -176,16 +176,14 @@ theorem draw_exact (S : Finset (Fin d)) (hd : 1 < d) (t : ℕ)
       (t + ∑ i, (bornWeight S t i : ℝ≥0∞) * c i) := by
   intro Δ
   let E := (interp (gates S t)).toStateFun ((interp .qSet).toStateFun Δ)
-  have he (i : Fin d) : (((interp (.qMeasure () compCompleteMeasurement.toMeasurement))
-      .toStateFun E).restrict (outcome i)).trace =
-      bornWeight S t i * Δ.trace := by
-    simpa only [measuredTrial, interp_qSeq, Q.toStateFun_bind, E] using measured_trace S t i Δ
+  let F := Q.toStateFun (interp (.qMeasure () compCompleteMeasurement.toMeasurement)) E
+  have he (i : Fin d) : (F.restrict (outcome i)).trace = bornWeight S t i * Δ.trace := by
+    simpa only [measuredTrial, interp_qSeq, Q.toStateFun_bind, F, E] using
+      measured_trace S t i Δ
   rw [draw, expectedCost_qSeq, expectedCost_qSeq, expectedCost_qSet,
     Semantic.counted_gates S hd, readout_exact _ _ K c hc]
-  simp only [Control.queries, ENNReal.coe_zero, mul_zero, zero_add,
-    (Lossless.qSet (Var := Unit) (d := d)).trace_eq]
-  change _ + (∑ i, ((((interp (.qMeasure () compCompleteMeasurement.toMeasurement))
-    .toStateFun E).restrict (outcome i)).trace : ℝ≥0∞) * c i) = _
+  simp only [Control.queries, ENNReal.coe_zero, mul_zero, zero_add, Lossless.qSet.trace_eq]
+  change _ + (∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i) = _
   simp only [he, ENNReal.coe_mul, mul_add, Finset.mul_sum]
   congr 1
   apply Finset.sum_congr rfl
@@ -300,7 +298,7 @@ theorem loop_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (t : ℕ) :
   induction t with
   | zero =>
     intro r M hm i
-    exact finish_exact _ _
+    exact finish_exact (optimum rank) i
   | succ t ih =>
     intro r M hm i
     rw [loop, loopLedger]
@@ -326,6 +324,144 @@ theorem search_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
     (loop rank B B 1 (by decide)) (loopLedger rank B B 1)
     (loop_exact rank hd B B 1 (by decide))
   simpa [search, Control.queries, CostFactor] using h Δ
+
+/-- The actual Born weights form a probability law. -/
+theorem bornWeight_sum (S : Finset (Fin d)) (t : ℕ) :
+    ∑ i, (bornWeight S t i : ℝ≥0∞) = 1 := by
+  have h : ∑ i, bornWeight S t i = 1 := by
+    apply Subtype.ext
+    simpa [bornWeight] using normalized S t
+  exact_mod_cast h
+
+/-- Uniform weights sum to one for a nonempty finite choice. -/
+theorem uniformWeight_sum (M : ℕ) (hm : 0 < M) :
+    ∑ _i : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) = 1 := by
+  have h : (∑ _i : Fin M, (M : ℝ≥0)⁻¹) = 1 := by
+    simp [Finset.sum_const, nsmul_eq_mul, Nat.ne_of_gt hm]
+  exact_mod_cast h
+
+theorem trialLedger_le (S : Finset (Fin d)) (t : ℕ) (Y : Fin d → ℝ≥0∞) (N B : ℝ≥0∞)
+    (hy : ∀ i, Y i ≤ B) (hn : N ≤ B) :
+    trialLedger S t Y N ≤ t + (1+B) := by
+  unfold trialLedger
+  calc
+    _ ≤ t + ∑ i, (bornWeight S t i : ℝ≥0∞) * (1+B) := by
+      gcongr with i _
+      split
+      · exact hy i
+      · exact hn
+    _ = _ := by rw [← Finset.sum_mul, bornWeight_sum, one_mul]
+
+theorem attemptLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
+    (Y : Fin d → ℝ≥0∞) (N B : ℝ≥0∞) (hy : ∀ i, Y i ≤ B) (hn : N ≤ B) :
+    attemptLedger S M Y N ≤ (M : ℝ≥0∞) + B := by
+  have h (t : ℕ) (ht : t < M) : trialLedger S t Y N ≤ (M : ℝ≥0∞) + B := by
+    apply (trialLedger_le S t Y N B hy hn).trans
+    rw [← add_assoc, ← Nat.cast_one, ← Nat.cast_add]
+    gcongr
+    exact_mod_cast Nat.succ_le_of_lt ht
+  have hs : (∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * trialLedger S t.val Y N) ≤
+      (M : ℝ≥0∞) + B := by
+    calc
+      _ ≤ ∑ _t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) :=
+        Finset.sum_le_sum fun i _ => mul_le_mul_left' (h i.val i.isLt) _
+      _ = _ := by rw [← Finset.sum_mul, uniformWeight_sum M hm, one_mul]
+  unfold attemptLedger
+  calc
+    _ ≤ ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) +
+        ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) :=
+      add_le_add (mul_le_mul_left' (h 0 hm) _) (mul_le_mul_left' hs _)
+    _ = _ := by
+      rw [← add_mul, ← ENNReal.coe_add, show (2 : ℝ≥0)⁻¹ + (2 : ℝ≥0)⁻¹ = 1 by norm_num,
+        ENNReal.coe_one, one_mul]
+
+theorem blockLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
+    (Y : Fin d → ℝ≥0∞) (N B : ℝ≥0∞) (hy : ∀ i, Y i ≤ B) (hn : N ≤ B)
+    (l : ℕ) : blockLedger S M Y N l ≤ (l * M : ℕ) + B := by
+  induction l with
+  | zero => simpa [blockLedger] using hn
+  | succ l ih =>
+    rw [blockLedger]
+    have hy' (i : Fin d) : Y i ≤ ((l * M : ℕ) : ℝ≥0∞) + B :=
+      (hy i).trans (le_add_of_nonneg_left (zero_le _))
+    apply (attemptLedger_le S M hm Y _ _ hy' ih).trans
+    rw [Nat.succ_mul]
+    push_cast
+    ring
+
+/-- The actual reserve pays for every executed attempt and final write,
+without any unobservable early termination at the true minimum. -/
+theorem loopLedger_budget (rank : Fin d ≃ Fin d) (t : ℕ) :
+    ∀ r M (hm : 0 < M) i, loopLedger rank t r M i ≤ (r : ℝ≥0∞) + 1 := by
+  induction t with
+  | zero => intro r M hm i; simp [loopLedger]
+  | succ t ih =>
+    intro r M hm i
+    rw [loopLedger]
+    split
+    next h =>
+      have hs := blockLedger_le (better rank (rank i).val) M hm
+        (loopLedger rank t (r - 8 * M) 1)
+        (loopLedger rank t (r - 8 * M) (2 * M) i) ((↑(r - 8 * M) : ℝ≥0∞) + 1)
+        (ih _ 1 (by decide)) (ih _ _ (by omega) i) 8
+      apply hs.trans
+      rw [← add_assoc, ← Nat.cast_add, show 8 * M + (r - 8 * M) = r by omega]
+    next h => simp
+
+/-- A sharper expected comparison-budget theorem for the compiled program,
+distinct from the earlier total-primitive bound. -/
+theorem search_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
+    (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (search rank B).code Δ ≤
+      (Δ.trace : ℝ≥0∞) * ((B : ℝ≥0∞) + 1) := by
+  rw [search_exact rank hd B]
+  apply mul_le_mul_left'
+  calc
+    _ ≤ ∑ _i : Fin d, ((d : ℝ≥0)⁻¹ : ℝ≥0∞) * ((B : ℝ≥0∞) + 1) :=
+      Finset.sum_le_sum fun i _ => mul_le_mul_left' (loopLedger_budget rank B B 1
+        (by decide) i) _
+    _ = _ := by rw [← Finset.sum_mul, uniformWeight_sum d (by positivity), one_mul]
+
+/-- The original finite-error controller's comparison cost has constant 480
+rather than its broader total-primitive budget's constant 2888. -/
+theorem program_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
+    (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (program rank) Δ ≤
+      (Δ.trace : ℝ≥0∞) * ((limit m : ℝ≥0∞) + 1) :=
+  search_query_budget rank hd (limit m) Δ
+
+/-- In an empty target set with window one, an executed attempt still
+costs one verification, and runs the failure continuation. -/
+theorem empty_attempt_one (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    attemptLedger (∅ : Finset (Fin d)) 1 Y N = 1 + N := by
+  have h : trialLedger (∅ : Finset (Fin d)) 0 Y N = 1 + N := by
+    simp only [trialLedger, Nat.cast_zero, zero_add, Finset.not_mem_empty, if_false,
+      ← Finset.sum_mul, bornWeight_sum, one_mul]
+  simp only [attemptLedger, Fin.sum_univ_one, Fin.val_zero, Nat.cast_one, inv_one,
+    ENNReal.coe_one, one_mul, h]
+  rw [← add_mul, ← ENNReal.coe_add, show (2 : ℝ≥0)⁻¹ + (2 : ℝ≥0)⁻¹ = 1 by norm_num,
+    ENNReal.coe_one, one_mul]
+
+theorem empty_block_one (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) (l : ℕ) :
+    blockLedger (∅ : Finset (Fin d)) 1 Y N l = (l : ℝ≥0∞) + N := by
+  induction l with
+  | zero => simp [blockLedger]
+  | succ l ih =>
+    rw [blockLedger, empty_attempt_one, ih, Nat.cast_succ]
+    ring
+
+/-- A known-to-the-mathematician optimum is not a stopping oracle.
+One funded block of eight unit-window attempts costs eight checks
+and the terminal write, even at the true minimum. -/
+theorem optimum_one_block_cost (rank : Fin d ≃ Fin d) (hd : 1 < d)
+    (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (loop rank 1 8 1 (by decide) (optimum rank)).code Δ =
+      (Δ.trace : ℝ≥0∞) * 9 := by
+  rw [loop_exact rank hd 1 8 1 (by decide) (optimum rank) Δ]
+  simp only [loopLedger, optimum, Equiv.apply_symm_apply, Fin.val_zero]
+  norm_num
+  rw [show better rank 0 = ∅ by simp [better], empty_block_one]
+  norm_num [loopLedger]
 
 end MultiSearch.ExactCost
 end

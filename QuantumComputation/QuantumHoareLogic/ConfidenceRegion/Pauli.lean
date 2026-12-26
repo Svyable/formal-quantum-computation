@@ -75,14 +75,16 @@ theorem pauli_coordinates (ρ : 𝒟 (Fin 2)) (hρ : ρ.trace = 1) :
     norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   constructor
   · rw [score, HermitianMat.inner_eq_re_trace, pauli_zero_mat]
-    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Complex.add_re,
+    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two,
+      Complex.add_re,
       Complex.mul_re, Complex.div_re, Complex.div_im, hre, him, h00, h11]
     change (1/2 : ℝ) * (ρ.1.mat 0 0).re + (1/2 : ℝ) * (ρ.1.mat 1 0).re +
       ((1/2 : ℝ) * (ρ.1.mat 0 1).re + (1/2 : ℝ) * (ρ.1.mat 1 1).re) =
       1/2 + (ρ.1.mat 0 1).re
     linarith only [htr, hre]
   · rw [score, HermitianMat.inner_eq_re_trace, pauli_zero_mat]
-    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Complex.add_re,
+    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two,
+      Complex.add_re,
       Complex.mul_re, Complex.div_re, Complex.div_im, hre, him, h00, h11]
     change (1/2 : ℝ) * (ρ.1.mat 0 0).re + (1/2 : ℝ) * (ρ.1.mat 1 0).im +
       (-((1/2 : ℝ) * (ρ.1.mat 0 1).im) + (1/2 : ℝ) * (ρ.1.mat 1 1).re) =

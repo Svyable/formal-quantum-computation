@@ -22,6 +22,7 @@ is needed by Sion rather than the subtype convex-space API. -/
 private def weights (ι : Type*) [Fintype ι] : Set (ι → ℝ) :=
   {w | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1}
 
+omit [Nonempty ι] in
 private theorem weights_convex : Convex ℝ (weights ι) := by
   intro x hx y hy a b ha hb hab
   refine ⟨fun i ↦ add_nonneg (mul_nonneg ha (hx.1 i)) (mul_nonneg hb (hy.1 i)), ?_⟩
@@ -29,6 +30,7 @@ private theorem weights_convex : Convex ℝ (weights ι) := by
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
     hx.2, hy.2, mul_one, mul_one, hab]
 
+omit [Nonempty ι] in
 private theorem weights_single (i : ι) [DecidableEq ι] :
     Pi.single i 1 ∈ weights ι := by
   refine ⟨fun j ↦ ?_, ?_⟩
@@ -36,6 +38,7 @@ private theorem weights_single (i : ι) [DecidableEq ι] :
     split <;> norm_num
   · simp
 
+omit [Nonempty ι] in
 private theorem weights_compact : IsCompact (weights ι) := by
   have hc : IsClosed (weights ι) := by
     have heq : weights ι = (⋂ i : ι, {w : ι → ℝ | 0 ≤ w i}) ∩

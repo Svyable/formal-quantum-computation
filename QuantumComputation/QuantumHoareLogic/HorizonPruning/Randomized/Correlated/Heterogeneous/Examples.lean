@@ -27,18 +27,17 @@ namespace HorizonPruning.Heterogeneous.Examples
 
 /-- Real rational rotations are genuine members of the native unitary
 group whenever their squared amplitudes sum to one. -/
-noncomputable def rotation (c s : ℝ) (h : c*c+s*s=1) : 𝐔[Fin 2] :=
+noncomputable def rotation (c s : ℝ) (h : c * c + s * s = 1) : 𝐔[Fin 2] :=
   ⟨!![(c : ℂ), -(s : ℂ); (s : ℂ), (c : ℂ)], by
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
     have hc : (c : ℂ)*(c : ℂ)+(s : ℂ)*(s : ℂ)=1 := by exact_mod_cast h
-    have hcs : (s : ℂ)^2+(c : ℂ)^2=1 := by simpa [pow_two, add_comm] using hc
     ext i j
     fin_cases i <;> fin_cases j <;>
       norm_num [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, hc] <;>
-        first | exact hcs | ring⟩
+        first | simpa [pow_two, add_comm] using hc | ring⟩
 
 /-- Conjugation of a real rotation transposes its off-diagonal signs. -/
-theorem rotation_adj (c s : ℝ) (h : c*c+s*s=1) :
+theorem rotation_adj (c s : ℝ) (h : c * c + s * s = 1) :
     (rotation c s h).valᴴ = !![(c : ℂ),(s : ℂ);-(s : ℂ),(c : ℂ)] := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp [rotation, Matrix.conjTranspose_apply]
@@ -64,7 +63,8 @@ theorem effect_identity (Θ : CQAssertion (Store Empty) 2) (σ : Store Empty) :
   simp only [U, V, W, rotation_adj]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [rotation, Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply] <;> ring
+    norm_num [rotation, Matrix.mul_apply, Matrix.vecMul, dotProduct,
+      Fin.sum_univ_two, Matrix.smul_apply] <;> ring
 
 /-- True uniform operator loss bound for one stage, derived from the
 exact identity rather than assuming a norm estimate. -/

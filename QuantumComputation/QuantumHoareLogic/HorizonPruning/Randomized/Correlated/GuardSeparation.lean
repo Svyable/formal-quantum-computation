@@ -211,7 +211,11 @@ theorem samePath_agrees (ss : Stages) (i j : Fin 2) :
   induction ss with
   | nil => rfl
   | cons s ss ih =>
-    by_cases h : i = j <;> simp [samePath, pathAgrees, ih, h]
+    by_cases h : i = j
+    · subst j
+      have hh : pathAgrees (samePath ss i) i = true := by simpa using ih
+      simp [samePath, pathAgrees, hh]
+    · simp [samePath, pathAgrees, h]
 
 /-- One pre-sampled fair bit repeated throughout any positive horizon
 attains the correlated upper bound on both tests. -/
@@ -242,8 +246,9 @@ theorem repeated_independent (n : ℕ) :
   constructor
   · intro law
     simpa only [List.length_replicate] using independent_upper law (replicate_allGuards n)
-  · exact ⟨uniformProduct _, fun j ↦ by simpa only [List.length_replicate] using
-      independent_attains (List.replicate n guardedStage) (replicate_allGuards n) j⟩
+  · refine ⟨uniformProduct _, fun j ↦ ?_⟩
+    simpa only [List.length_replicate] using
+      (independent_attains (List.replicate n guardedStage) (replicate_allGuards n) j)
 
 /-- Exact correlated minimax upper bound, for every finite menu of
 actual complete paths at every strictly positive horizon. -/
@@ -273,7 +278,8 @@ theorem single_stage_equal (j : Fin 2) :
       correlatedScore (samePath [guardedStage]) (fun _ ↦ 1/2) j = 1/4 := by
   have hs : AllGuards [guardedStage] := by simpa using replicate_allGuards 1
   constructor
-  · simpa using independent_attains [guardedStage] hs j
+  · rw [independent_attains [guardedStage] hs j]
+    norm_num
   · exact correlated_attains [guardedStage] hs (by simp) j
 
 /-- The empty horizon has no guard and preserves all the test mass, under

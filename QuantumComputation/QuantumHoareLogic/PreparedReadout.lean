@@ -25,7 +25,7 @@ open scoped Matrix
 
 namespace PreparedReadout
 
-variable {Var : Type*} [DecidableEq Var] {d : ℕ} [NeZero d]
+variable {Var : Type} [DecidableEq Var] {d : ℕ} [NeZero d]
 
 /-- Reset, apply a unitary and measure in the computational basis. -/
 noncomputable def run (U : Unitary d) (res : Var) : QProg Var d :=

@@ -214,7 +214,7 @@ def runTrial (S : Finset (Fin d)) (t : ℕ) (K : Fin d → Pack z b) :
       (read_cost compCompleteMeasurement K))
     unfold draw
     apply h.mono
-    simp only [Nat.cast_add, Nat.cast_ofNat, Nat.cast_mul]
+    simp only [model, Nat.cast_one, Nat.cast_add, Nat.cast_ofNat, Nat.cast_mul]
     exact le_of_eq (by ring)
   spec := draw_wp S t K
 

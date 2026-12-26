@@ -21,6 +21,7 @@ noncomputable section
 namespace MultiSearch
 open Finset
 
+/-- Quadratic potential whose increments telescope the marked probabilities. -/
 def flux (q a b : ℝ) := (a - b) * (q * a + (1 - q) * b)
 
 lemma energy (q : ℝ) (t : ℕ) :
@@ -64,6 +65,7 @@ lemma flux_le {q r : ℝ} (hq : 0 ≤ q) (hs : q ≤ 1 / 2) (hr : 1 ≤ r)
 
 variable {D : ℕ} [NeZero D]
 
+/-- Success probability of the fair mixture of zero and random iteration counts. -/
 def mix (S : Finset (Fin D)) (M : ℕ) :=
   (success S 0 + (∑ t ∈ range M, success S t) / M) / 2
 
@@ -107,6 +109,7 @@ lemma mix_range (S : Finset (Fin d)) (M : ℕ) (h : 0 < M) :
 /-- Eight fresh trials in a block, retaining the first verified improvement. -/
 def miss (S : Finset (Fin D)) (M : ℕ) := (1 - mix S M) ^ 8
 
+/-- Budget for one improvement from window M at inverse amplitude r. -/
 def potential (r : ℝ) (M : ℕ) : ℝ :=
   if r ≤ M then 32 * M else 80 * r - 8 * M
 
@@ -187,10 +190,13 @@ def charge (rank : Fin d ≃ Fin d) : ℕ → ℕ → ℕ → ℝ
     8 * M + firstGain (mix S M) (gain rank (j + 1) M (charge rank t 1)) 8 +
       miss S M * charge rank t (2 * M) (j + 1)
 
+/-- Inverse square root of the marked fraction for positive rank j. -/
 def scale (D j : ℕ) := Real.sqrt D / Real.sqrt j
 
+/-- Per-improvement query budget used to compare with uniform rank descent. -/
 def allowance (D j : ℕ) := 80 * scale D j
 
+/-- Truncated cost of always improving at the comparison budget. -/
 def cap (D t j : ℕ) := RankCost.truncated (fun _ => 1) (allowance D) t j
 
 lemma cap_step (D t k : ℕ) :

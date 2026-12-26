@@ -50,6 +50,7 @@ theorem growth {q : ℝ} (hq : 0 ≤ q) (t : ℕ) (ht : 16 * q * (t : ℝ) ^ 2 �
     · linarith
     constructor <;> linarith
 
+/-- Number of phase queries for a short run at inverse amplitude r. -/
 def rounds (r : ℝ) := ⌊r / 4⌋₊
 
 theorem bounds {q r : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) (hr : 1 ≤ r)
@@ -88,15 +89,18 @@ open Finset
 variable {D : ℕ} [NeZero D]
 
 omit [NeZero D] in
+/-- Simultaneous phase flip on the marked computational basis indices. -/
 def mark (S : Finset (Fin D)) : Matrix.unitaryGroup (Fin D) ℂ :=
   ⟨Matrix.diagonal (fun i => if i ∈ S then -1 else 1), by
     rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
     intro i
     split <;> simp [Unitary.mem_iff]⟩
 
+/-- Reflection about the uniform vector, written for an arbitrary dimension. -/
 def diff (D : ℕ) : Matrix (Fin D) (Fin D) ℂ :=
   (Matrix.of fun _ _ => 2 / (D : ℂ)) - 1
 
+/-- State after t Grover iterations from a uniform superposition. -/
 def state (S : Finset (Fin D)) (t : ℕ) : Fin D → ℂ :=
   ((diff D * (mark S).val) ^ t) *ᵥ (fun _ => 1 / (Real.sqrt D : ℂ))
 
@@ -149,9 +153,11 @@ theorem amplitudes (S : Finset (Fin D)) (t : ℕ) (i : Fin D) :
     by_cases hi : i ∈ S <;> simp [hi] <;> field_simp
     ring
 
+/-- Born probability of a single basis index after t iterations. -/
 def mass (S : Finset (Fin D)) (t : ℕ) (i : Fin D) : ℝ :=
   Complex.normSq (state S t i)
 
+/-- Total probability of measuring an index in the marked set. -/
 def success (S : Finset (Fin D)) (t : ℕ) := ∑ i ∈ S, mass S t i
 
 lemma targetMass (S : Finset (Fin D)) (t : ℕ) {i : Fin D} (hi : i ∈ S) :
@@ -172,6 +178,7 @@ theorem uniform (S : Finset (Fin D)) (t : ℕ) {i : Fin D} (hi : i ∈ S)
   rw [div_eq_div_iff hp.ne' h.ne', targetMass S t hi, total]
   ring
 
+/-- Short schedule for a known number j of marked indices in dimension D. -/
 def lengthFor (D j : ℕ) := rounds (Real.sqrt D / Real.sqrt j)
 
 theorem trial (S : Finset (Fin D)) (hj : 0 < S.card) :
@@ -192,6 +199,7 @@ theorem trial (S : Finset (Fin D)) (hj : 0 < S.card) :
 /-- Query cost including one final candidate check. -/
 def calls (D j : ℕ) : ℝ := (lengthFor D j : ℝ) + 1
 
+/-- Success probability of the known-count schedule at rank j. -/
 def chance (S : ℕ → Finset (Fin D)) (j : ℕ) := success (S j) (lengthFor D j)
 
 theorem budget {n : ℕ} (hd : D = n + 1) (S : ℕ → Finset (Fin D))
@@ -244,6 +252,7 @@ lemma column (S : Finset (Fin d)) (t : ℕ) (i : Fin d) :
   rw [Matrix.mul_apply, state, Matrix.mulVec, dotProduct]
   simp only [hadamardMatrix_apply_zero, Nat.cast_pow, Nat.cast_ofNat]
 
+/-- Measurement probability obtained from the circuit on the zero input. -/
 def born (S : Finset (Fin d)) (t : ℕ) (i : Fin d) :=
   Complex.normSq ((circuit S t).val i 0)
 

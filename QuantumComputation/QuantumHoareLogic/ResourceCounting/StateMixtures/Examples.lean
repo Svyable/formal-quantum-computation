@@ -113,14 +113,15 @@ theorem inputTrace_le : (pointInput 0 quarter).trace + (pointInput 1 half).trace
 theorem mixed_exitLoop_cost :
     expectedCost model exitLoop ((pointInput 0 quarter).add (pointInput 1 half) inputTrace_le) =
       (1 / 2 : ℝ≥0∞) := by
-  rw [expectedCost_add_state, exitLoop_cost, exitLoop_cost, restrict_pointInput, restrict_pointInput]
+  rw [expectedCost_add_state, exitLoop_cost, exitLoop_cost,
+    restrict_pointInput, restrict_pointInput]
   norm_num [guard]
   have h : unitInterval.toNNReal half = (2 : ℝ≥0)⁻¹ := by
     ext
     rw [NNReal.coe_inv]
     change (1 / 2 : ℝ) = (2 : ℝ)⁻¹
     norm_num
-  rw [h, ENNReal.coe_inv (two_ne_zero : (2 : ℝ≥0) ≠ 0)] <;> norm_num
+  rw [h, ENNReal.coe_inv (two_ne_zero : (2 : ℝ≥0) ≠ 0)]
 
 /-- Identity-unitary loop: semantically it preserves the state at every
 iteration, but the cost model charges one per execution. -/

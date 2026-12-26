@@ -24,6 +24,7 @@ public import QuantumComputation.Algorithms.Grover.EarlyStoppingAnalysis
 public import QuantumComputation.Algorithms.Grover.MultiTarget
 public import QuantumComputation.Algorithms.Grover.Operators
 public import QuantumComputation.Algorithms.Grover.RankSearch
+public import QuantumComputation.Algorithms.Grover.SemanticCost
 public import QuantumComputation.Algorithms.Grover.SimpleGrover
 public import QuantumComputation.Algorithms.Grover.Stopping
 public import QuantumComputation.Algorithms.Grover.Verification

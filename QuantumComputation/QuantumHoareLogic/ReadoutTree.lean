@@ -96,7 +96,7 @@ theorem wp_stopOn_target (U : Unitary d) (res : Var) (target : Fin d) (σ : Stor
     by_cases h : i = target
     · subst i
       simp [value, θ, Observable.ofProp, Store.subst]
-    · rw [if_neg h, value, Finset.sum_eq_single target]
+    · rw [ite_eq_right h, value, Finset.sum_eq_single target]
       · have e := congrArg (fun v : Fin d → ℂ ↦ v target)
           (permutationUnitary_smul_col (Equiv.swap i target) i (1 : ℂ))
         have hentry : (permutationUnitary (Equiv.swap i target)).val target i = 1 := by

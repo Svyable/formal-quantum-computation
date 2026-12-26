@@ -122,6 +122,7 @@ theorem mixed_exitLoop_cost :
     change (1 / 2 : ℝ) = (2 : ℝ)⁻¹
     norm_num
   rw [h, ENNReal.coe_inv (two_ne_zero : (2 : ℝ≥0) ≠ 0)]
+  norm_num
 
 /-- Identity-unitary loop: semantically it preserves the state at every
 iteration, but the cost model charges one per execution. -/

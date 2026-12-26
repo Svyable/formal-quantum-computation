@@ -37,14 +37,14 @@ theorem sum_range_add_potential_le (charge potential : ℕ → ℝ≥0∞)
   | zero => simp
   | succ n ih =>
       rw [Finset.sum_range_succ, add_assoc]
-      exact (add_le_add_left (step n) _).trans ih
+      exact (add_le_add le_rfl (step n)).trans ih
 
 private theorem tsum_le_of_potential (charge potential : ℕ → ℝ≥0∞)
     (step : ∀ n, charge n + potential (n + 1) ≤ potential n) :
     ∑' n, charge n ≤ potential 0 := by
   rw [ENNReal.tsum_eq_iSup_nat]
   refine iSup_le fun n ↦ ?_
-  exact (le_add_of_nonneg_right (zero_le (potential n))).trans
+  exact (le_add_of_nonneg_right (show 0 ≤ potential n from zero_le)).trans
     (sum_range_add_potential_le charge potential step n)
 
 /-- A path-specific cost certificate; the premise concerns the actual
@@ -154,7 +154,7 @@ private theorem assign_zero_active_trace (x : Var) (s : CQState (Store Var) d) :
   have hw : wp (.assign x 0 : QProg Var d) (fun store ↦ ⌜store x ≠ 0⌝) = ⊥ := by
     funext store
     rw [wp_assign, CQAssertion.subst_apply]
-    simp [Observable.ofProp_eq]
+    simp
   have he := expect_wp (.assign x 0 : QProg Var d) s
     (fun store ↦ ⌜store x ≠ 0⌝)
   rw [hw, expect_bot, expect_ofProp] at he
@@ -165,7 +165,8 @@ that exits the loop. -/
 theorem assign_zero_cost_certificate (x : Var) (state : CQState (Store Var) d) :
     expectedCost (assignmentOnly d) (.qWhile (fun s ↦ s x ≠ 0) (.assign x 0)) state ≤
       (state.restrict (fun s ↦ s x ≠ 0)).trace := by
-  apply expectedCost_qWhile_le_potential (potential := fun s ↦ (s.trace : ℝ≥0∞))
+  refine expectedCost_qWhile_le_potential (assignmentOnly d)
+    (fun s : Store Var ↦ s x ≠ 0) (.assign x 0) (fun s ↦ (s.trace : ℝ≥0∞)) ?_ state
   intro s
   rw [expectedCost_assign, assign_zero_active_trace x s]
   simp [assignmentOnly]

@@ -54,8 +54,9 @@ theorem trace_basisBranch (i : Fin 2) : (basisBranch i).trace = (1/2 : ℝ≥0) 
   rw [CQState.trace_eq_tsum, tsum_eq_single emptyStore (fun σ h ↦ (h (store_eq σ)).elim)]
   change (PartialDensityOperator.single i half).trace = _
   rw [PartialDensityOperator.trace_single]
-  ext
-  norm_num [half, unitInterval.toNNReal]
+  apply Subtype.ext
+  change (1/2 : ℝ) = ((1/2 : ℝ≥0) : ℝ)
+  norm_num
 
 theorem trace_basis_sum : ∑ i, (basisBranch i).trace = 1 := by
   norm_num [trace_basisBranch, Fin.sum_univ_two]
@@ -91,8 +92,8 @@ private theorem flip_target :
   rw [CQAssertion.qAssign_apply_mat]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [zeroTarget, Observable.single, HermitianMat.single, Qubit.X, Matrix.conjTranspose_apply,
-      Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
+    norm_num [zeroTarget, Observable.single, HermitianMat.single, Qubit.X,
+      Matrix.conjTranspose_apply, Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
 
 /-- Matrix- and WP-checked score table, not an assumed numerical model. -/
 theorem branchScore_qubit (i a : Fin 2) :

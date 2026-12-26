@@ -25,7 +25,7 @@ open scoped BigOperators NNReal Matrix MatrixOrder InnerProductSpace QHLExpectat
 namespace HorizonPruning.Correlated.Examples
 
 /-- The two-stage retained path with its two guard choices fixed. -/
-def pairPath (u : Fin 2 × Fin 2) : ChoicePath [guardedStage, guardedStage] :=
+noncomputable def pairPath (u : Fin 2 × Fin 2) : ChoicePath [guardedStage, guardedStage] :=
   .cons u.1 (.cons u.2 .nil)
 
 theorem pair_wp_top (a b : Fin 2) :
@@ -39,7 +39,7 @@ theorem pair_wp_top (a b : Fin 2) :
     by_cases h' : a = storeAction σ <;> simp [storeMenu, h']
   · by_cases ha : a = storeAction σ
     · have hb : b ≠ storeAction σ := fun hb ↦ h (ha.trans hb.symm)
-      simp [h, ha, hb]
+      simp [ha, hb, Ne.symm hb]
     · simp [h, ha]
 
 /-- Each path passes a test input exactly when both guard choices match
@@ -85,10 +85,10 @@ theorem independent_upper (p q : Fin 2 → ℝ) (hp : p ∈ weights (Fin 2))
 /-- The independent fair product attains the one-eighth bound at both tests. -/
 theorem fair_product (j : Fin 2) :
     lawScore (fun u : Fin 2 × Fin 2 ↦ (1/2 : ℝ) * (1/2 : ℝ)) j = 1/8 := by
-  change lawScore (fun u : Fin 2 × Fin 2 ↦ (fun _ : Fin 2 ↦ (1/2 : ℝ)) u.1 *
-    (fun _ : Fin 2 ↦ (1/2 : ℝ)) u.2) j = _
-  rw [product_score]
-  norm_num
+  have h := product_score (fun _ : Fin 2 ↦ (1/2 : ℝ))
+    (fun _ : Fin 2 ↦ (1/2 : ℝ)) j
+  norm_num at h ⊢
+  exact h
 
 /-- Correlated choices: draw one fair guard and use it in both periods. -/
 noncomputable def diagonalLaw (u : Fin 2 × Fin 2) : ℝ :=

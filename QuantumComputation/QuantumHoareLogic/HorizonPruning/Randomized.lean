@@ -24,7 +24,7 @@ open scoped BigOperators NNReal Matrix MatrixOrder InnerProductSpace QHLExpectat
 namespace HorizonPruning.Randomized
 
 variable {Var : Type} {d : ℕ} {ι : Type*} [DecidableEq Var] [NeZero d]
-variable [Fintype ι] [Nonempty ι]
+variable [Fintype ι]
 
 /-- A product law of stage choices. Each simplex is fixed independently of
 the input ensemble and of all previous sampled choices. -/
@@ -43,7 +43,6 @@ noncomputable def average {M : Type*} [AddCommMonoid M] [Module ℝ M] :
   | _, .cons w _ _ tail, f =>
       ∑ i, w i • average tail (fun path ↦ f (.cons i path))
 
-omit [Nonempty ι] in
 theorem average_const {ss : List (Stage Var d ι)} (law : Law ss) (c : ℝ) :
     law.average (fun _ ↦ c) = c := by
   induction law with
@@ -52,7 +51,6 @@ theorem average_const {ss : List (Stage Var d ι)} (law : Law ss) (c : ℝ) :
     simp only [average, ih, smul_eq_mul]
     rw [← Finset.sum_mul, hsum, one_mul]
 
-omit [Nonempty ι] in
 theorem average_mono {ss : List (Stage Var d ι)} (law : Law ss)
     (f g : ChoicePath ss → ℝ) (h : ∀ path, f path ≤ g path) :
     law.average f ≤ law.average g := by
@@ -63,7 +61,6 @@ theorem average_mono {ss : List (Stage Var d ι)} (law : Law ss)
     exact Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
       (ih (fun p ↦ f (.cons i p)) (fun p ↦ g (.cons i p)) (fun p ↦ h (.cons i p))) (hw i)
 
-omit [Nonempty ι] in
 theorem average_add {ss : List (Stage Var d ι)} (law : Law ss)
     (f g : ChoicePath ss → ℝ) :
     law.average (fun path ↦ f path + g path) = law.average f + law.average g := by
@@ -72,7 +69,6 @@ theorem average_add {ss : List (Stage Var d ι)} (law : Law ss)
   | cons w hw hsum tail ih =>
     simp only [average, ih, smul_eq_mul, mul_add, Finset.sum_add_distrib]
 
-omit [Nonempty ι] in
 theorem average_inner {ss : List (Stage Var d ι)} (law : Law ss)
     (f : ChoicePath ss → HermitianMat (Fin d) ℂ) (R : HermitianMat (Fin d) ℂ) :
     ⟪law.average f, R⟫_ℝ = law.average (fun path ↦ ⟪f path, R⟫_ℝ) := by
@@ -116,7 +112,6 @@ noncomputable def ledgerEffect :
       s.tolerance • (sequenceWP ps (⊤ : CQAssertion (Store Var) d) σ).1 +
         ledgerEffect tail (ps ++ [s.retained i]) σ
 
-omit [Nonempty ι] in
 theorem ledgerEffect_inner {ss : List (Stage Var d ι)} (path : ChoicePath ss)
     (ps : List (QProg Var d)) (σ : Store Var) (ρ : 𝒟 (Fin d)) :
     ⟪ledgerEffect path ps σ, ρ.1⟫_ℝ =

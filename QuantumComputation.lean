@@ -61,6 +61,8 @@ public import QuantumComputation.QuantumHoareLogic.EffectEnvelope.Examples
 public import QuantumComputation.QuantumHoareLogic.Expectation
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Examples
+public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized
+public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Examples
 public import QuantumComputation.QuantumHoareLogic.InformationEnvelope
 public import QuantumComputation.QuantumHoareLogic.InformationEnvelope.Examples
 public import QuantumComputation.QuantumHoareLogic.PruningTransport

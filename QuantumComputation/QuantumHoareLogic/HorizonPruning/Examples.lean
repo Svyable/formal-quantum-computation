@@ -76,7 +76,7 @@ theorem loss_wp (r : unitInterval) (Θ : CQAssertion (Store Unit) 1) (σ : Store
   fin_cases i
   fin_cases j
   simp [lossMeasurement, Matrix.mul_apply, Matrix.conjTranspose_apply, survive, pow_two,
-    mul_comm, mul_left_comm, mul_assoc]
+    mul_comm, mul_assoc]
 
 /-- The loss program's actual trace is the input trace multiplied by r². -/
 theorem loss_trace (r : unitInterval) (Δ : CQState (Store Unit) 1) :

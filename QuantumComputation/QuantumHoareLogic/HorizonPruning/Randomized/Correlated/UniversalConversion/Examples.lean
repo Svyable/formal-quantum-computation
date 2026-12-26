@@ -82,7 +82,8 @@ noncomputable def lossyStage (r : unitInterval) : Stage Unit 1 (Fin m) where
 /-- Matching normalized input/output tests succeed exactly with the
 scalar survival q when the chosen output matches, and zero otherwise. -/
 theorem lossy_test (r : unitInterval) (i j : Fin m) :
-    expect (TerminalGapFamily.prepared m j) (wp (lossyReset m r i) (TerminalGapFamily.outputTest m j)) =
+    expect (TerminalGapFamily.prepared m j)
+      (wp (lossyReset m r i) (TerminalGapFamily.outputTest m j)) =
       survive r * (if i = j then 1 else 0) := by
   have hh := expect_eq_mul_of_apply_eq_smul (TerminalGapFamily.prepared m j) (survive r)
     (Θ := wp (lossyReset m r i) (TerminalGapFamily.outputTest m j))

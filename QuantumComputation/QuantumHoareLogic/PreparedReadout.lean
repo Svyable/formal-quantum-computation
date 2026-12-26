@@ -47,7 +47,8 @@ theorem wp_readout (U : Unitary d) (res : Var) (θ : CQAssertion (Store Var) d)
     rw [HermitianMat.conj_apply_mat, Matrix.conjTranspose_conjTranspose]
     change (compProj i)ᴴ * (θ (Store.subst σ res (↑i.val))).1.mat * compProj i = _
     rw [compProj_conjTranspose, compProj_mul_mul]
-  rw [run, wp, wp, CQAssertion.qSet_apply_mat, CQAssertion.qAssign_apply_mat, hm,
+  simp only [run, wp_qSeq, wp_qSet, wp_qAssign]
+  rw [CQAssertion.qSet_apply_mat, CQAssertion.qAssign_apply_mat, hm,
     Matrix.mul_sum, Matrix.sum_mul, Matrix.sum_apply]
   congr 1
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -61,14 +62,18 @@ theorem wp_target (U : Unitary d) (res : Var) (j : Fin d) (σ : Store Var) :
       (Complex.normSq (U.val j 0) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ) := by
   rw [wp_readout]
   congr 1
-  simp [Store.subst, Observable.ofProp, Fin.val_inj, apply_ite, mul_ite]
+  rw [Finset.sum_eq_single j]
+  · simp [Store.subst, Observable.ofProp]
+  · intro i _ hij
+    simp [Store.subst, Observable.ofProp, Fin.val_inj, hij]
+  · simp
 
 /-- A reset with the identity preparation makes every nonzero output impossible. -/
 theorem wp_identity_zero (res : Var) (j : Fin d) (hj : j ≠ 0) (σ : Store Var) :
     ((wp (run (1 : Unitary d) res)
       (fun τ ↦ Observable.ofProp (τ res = (j.val : ℤ)))) σ).1.mat = 0 := by
   rw [wp_target]
-  simp [Matrix.one_apply, hj]
+  simp [hj]
 
 /-- Any two preparations with equal basis probabilities agree against every
 continuation after this fixed measurement. This does not assert equivalence
@@ -110,7 +115,6 @@ theorem wp_hadamard_target (res : Var) (j : Fin (2 ^ m)) (σ : Store Var) :
   congr 1
   change (Complex.normSq (hadamardMatrix m j 0) : ℂ) = _
   rw [hadamardMatrix_apply_zero, map_div₀, map_one, Complex.normSq_ofReal,
-    Real.mul_self_sqrt (by positivity), Complex.ofReal_div, Complex.ofReal_one,
-    Complex.ofReal_natCast]
+    Real.mul_self_sqrt (by positivity), Complex.ofReal_div, Complex.ofReal_one]
 
 end PreparedReadout

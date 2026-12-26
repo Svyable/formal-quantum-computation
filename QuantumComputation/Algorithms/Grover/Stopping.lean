@@ -184,7 +184,7 @@ lemma stop_bound (rank : Fin d ≃ Fin d) (B r M t : ℕ) (hm : 0 < M) (i : Fin 
   · simp only [finish, ite_eq_right (mt hz.mpr h), mul_one, slack, ite_eq_right h]
     rcases hs with rfl | ⟨ht, hr⟩
     · split at hc <;> push_cast <;> linarith
-    · simp [ht.ne', h] at hc
+    · rw [ite_eq_right (not_or.mpr ⟨ht.ne', h⟩)] at hc
       have hr' : (r : ℝ) < 8 * M := by exact_mod_cast hr
       linarith
 
@@ -232,7 +232,7 @@ lemma loop_bound (rank : Fin d ≃ Fin d) (B t : ℕ) :
       exact stop_bound rank B r M (t + 1) hm i (.inr ⟨by omega, by omega⟩)
 
 open ResourceCounting QProg Operator
-open scoped NNReal
+open scoped NNReal ENNReal
 
 /-- Start with a uniform incumbent and reserve B trial queries. -/
 def search (rank : Fin d ≃ Fin d) (B : ℕ) : Pack (optimum rank) (1 + (6 * B + 1)) :=
@@ -293,8 +293,11 @@ theorem failure_probability (rank : Fin d ≃ Fin d) (Δ : CQState (Store Unit) 
   rw [program, failure_exact]
   exact mul_le_mul_of_nonneg_right (failure_le rank) (by positivity)
 
+/-- An upper bound on the mean number of primitive operations. -/
+def costLimit (n : ℕ) : ℝ≥0 := ⟨2888 * Real.sqrt (2 ^ n : ℕ), by positivity⟩
+
 theorem cost_sqrt (rank : Fin d ≃ Fin d) :
-    CostBound (model d) (program rank) (⟨2888 * Real.sqrt (d : ℕ), by positivity⟩ : ℝ≥0) := by
+    CostBound (model d) (program rank) (costLimit m) := by
   apply (search rank (limit m)).cost.mono
   change ((↑(1 + (6 * limit m + 1)) : ℝ≥0) : ℝ) ≤ 2888 * Real.sqrt (d : ℕ)
   push_cast
@@ -307,7 +310,7 @@ theorem cost_sqrt (rank : Fin d ≃ Fin d) :
 
 theorem expected_cost (rank : Fin d ≃ Fin d) (Δ : CQState (Store Unit) d) :
     expectedCost (model d) (program rank) Δ ≤
-      Δ.trace * (⟨2888 * Real.sqrt (d : ℕ), by positivity⟩ : ℝ≥0) :=
+      (Δ.trace : ℝ≥0∞) * ↑(costLimit m) :=
   (cost_sqrt rank).expectedCost_le Δ
 
 /-- The final register holds the specified index. -/
@@ -336,13 +339,13 @@ theorem success_probability (rank : Fin d ≃ Fin d) (Δ : CQState (Store Unit) 
 
 /-- Count all possible threshold phases and the verification assignments.
 This conservatively includes the final write and any coincident unitaries. -/
-def queries (m : ℕ) : CostModel d where
+def queries (n : ℕ) : CostModel (2 ^ n) where
   assignmentCost := 1
   measurementCost := fun _ => 0
   resetCost := 0
   unitaryCost := by
     classical
-    exact fun U => if ∃ S : Finset (Fin d), U = mark S then 1 else 0
+    exact fun U => if ∃ S : Finset (Fin (2 ^ n)), U = mark S then 1 else 0
 
 @[simp] theorem queries_mark (S : Finset (Fin d)) : (queries m).unitaryCost (mark S) = 1 := by
   simp [queries, show ∃ T : Finset (Fin d), mark S = mark T from ⟨S, rfl⟩]
@@ -372,7 +375,7 @@ lemma queries_le (c : Code d) (Δ : CQState (Store Unit) d) :
 
 theorem expected_queries (rank : Fin d ≃ Fin d) (Δ : CQState (Store Unit) d) :
     expectedCost (queries m) (program rank) Δ ≤
-      Δ.trace * (⟨2888 * Real.sqrt (d : ℕ), by positivity⟩ : ℝ≥0) :=
+      (Δ.trace : ℝ≥0∞) * ↑(costLimit m) :=
   (queries_le _ _).trans (expected_cost rank Δ)
 
 end MultiSearch.Control

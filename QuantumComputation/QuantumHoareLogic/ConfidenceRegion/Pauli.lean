@@ -31,7 +31,8 @@ theorem pauli_zero_mat (j : Fin 3) :
   rw [HermitianMat.conj_apply_mat]
   fin_cases j <;>
     matrix_expand [basisUnitary, computBasis, Observable.single, HermitianMat.single,
-      Qubit.H, Qubit.S, Matrix.single_apply, Matrix.conjTranspose_apply]
+      Qubit.H, Qubit.S, Matrix.single_apply, Matrix.conjTranspose_apply,
+      Matrix.vecMul, dotProduct, Fin.sum_univ_two]
 
 private theorem trace_one (ρ : 𝒟 (Fin 2)) (hρ : ρ.trace = 1) :
     ρ.1.trace = 1 := by
@@ -71,14 +72,14 @@ theorem pauli_coordinates (ρ : 𝒟 (Fin 2)) (hρ : ρ.trace = 1) :
   have htr := trace_entries ρ hρ
   constructor
   · rw [score, HermitianMat.inner_eq_re_trace, pauli_zero_mat]
-    norm_num [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two]
+    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   constructor
   · rw [score, HermitianMat.inner_eq_re_trace, pauli_zero_mat]
-    norm_num [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, Complex.add_re,
+    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Complex.add_re,
       Complex.mul_re, Complex.div_re, Complex.div_im, hre, him, h00, h11]
     linarith
   · rw [score, HermitianMat.inner_eq_re_trace, pauli_zero_mat]
-    norm_num [Matrix.trace, Matrix.mul_apply, Fin.sum_univ_two, Complex.add_re,
+    norm_num [Matrix.trace, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two, Complex.add_re,
       Complex.mul_re, Complex.div_re, Complex.div_im, hre, him, h00, h11]
     linarith
 

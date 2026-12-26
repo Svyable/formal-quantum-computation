@@ -67,6 +67,7 @@ public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Cor
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global.Examples
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.GuardSeparation
+public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.TerminalGapFamily
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.TerminalSeparation
 public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Examples
 public import QuantumComputation.QuantumHoareLogic.InformationEnvelope

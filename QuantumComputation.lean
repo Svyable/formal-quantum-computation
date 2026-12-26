@@ -61,6 +61,7 @@ public import QuantumComputation.QuantumHoareLogic.EffectEnvelope.Examples
 public import QuantumComputation.QuantumHoareLogic.Expectation
 public import QuantumComputation.QuantumHoareLogic.InformationEnvelope
 public import QuantumComputation.QuantumHoareLogic.InformationEnvelope.Examples
+public import QuantumComputation.QuantumHoareLogic.PruningTransport
 public import QuantumComputation.QuantumHoareLogic.QMonad
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.CostBounds

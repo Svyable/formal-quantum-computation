@@ -56,8 +56,8 @@ theorem uniform_conversion (retained : ι → QProg Var d) (original : QProg Var
   let A (i : ι) := (wp (retained i) Θ σ).1
   let a : ℝ := 1/(Fintype.card ι : ℝ)
   have hp : 0 < (Fintype.card ι : ℝ) := by exact_mod_cast (Fintype.card_pos : 0 < Fintype.card ι)
-  have hm : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Nat.one_le_of_lt
-    (Fintype.card_pos : 0 < Fintype.card ι)
+  have hm : (1 : ℝ) ≤ Fintype.card ι := by
+    exact_mod_cast (Nat.one_le_of_lt (Fintype.card_pos : 0 < Fintype.card ι))
   have ha : 0 ≤ a := by positivity
   have ha' : a ≤ 1 := (div_le_one hp).2 hm
   have he : E ≤ 1 := (wp original Θ σ).2.2

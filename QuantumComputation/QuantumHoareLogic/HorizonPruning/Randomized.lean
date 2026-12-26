@@ -167,10 +167,9 @@ theorem finite_horizon_law (ss : List (Stage Var d ι))
       (∑ i, w i * tail.average (fun p ↦ s.tolerance * (Δ.trace : ℝ) +
         p.traceLedger (Δ' i)))
     simp only [expect_wp, hconst]
-    change expect Δ (wp s.original suffix) ≤ (∑ i, w i * A i) +
+    change expect ((interp s.original).toStateFun Δ) suffix ≤ (∑ i, w i * A i) +
       (∑ i, w i * (s.tolerance * (Δ.trace : ℝ) + B i))
-    rw [← expect_wp] at h
-    change expect Δ (wp s.original suffix) ≤
+    change expect ((interp s.original).toStateFun Δ) suffix ≤
       (∑ i, w i * expect (Δ' i) suffix) + s.tolerance * (Δ.trace : ℝ) at h
     simp only [mul_add, Finset.sum_add_distrib] at hh ⊢
     rw [← Finset.sum_mul, hsum, one_mul]

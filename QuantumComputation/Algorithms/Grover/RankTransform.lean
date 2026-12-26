@@ -131,4 +131,33 @@ theorem deadline (T : ℕ → ℕ → ℝ) (base : ∀ j, T 0 j ≤ 1)
     mul_comm, ← mul_div_assoc, mul_sum]
   exact div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ hb t i) (by positivity)
 
+include hp in
+/-- If each attempt succeeds with probability at least one half, the product
+telescopes to give an explicit deadline bound, with no transform parameters. -/
+theorem deadline_half (lower : ∀ k, 1 / 2 ≤ p (k + 1))
+    (T : ℕ → ℕ → ℝ) (base : ∀ j, T 0 j ≤ 1) (stop : ∀ t, T t 0 ≤ 0)
+    (step : ∀ t k : ℕ, T (t + 1) (k + 1) ≤
+      p (k + 1) * ((∑ i ∈ range (k + 1), T t i) / (k + 1 : ℝ)) +
+      (1 - p (k + 1)) * T t (k + 1)) (n t : ℕ) :
+    (∑ i ∈ range (n + 1), T t i) / (n + 1 : ℝ) ≤
+      ((n + 2 : ℝ) / 2) / (4 / 3 : ℝ) ^ t := by
+  have retry (k : ℕ) : 4 / 3 * (1 - p (k + 1)) < 1 := by linarith [lower k]
+  refine (deadline p (4 / 3) (by norm_num) hp retry T base stop step n t).trans ?_
+  apply div_le_div_of_nonneg_right _ (by positivity)
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [prod_range_succ]
+    have hpos := sub_pos.mpr (retry n)
+    have hn : 0 ≤ p (n + 1) := by linarith [lower n]
+    have hw : 4 / 3 * p (n + 1) / (1 - 4 / 3 * (1 - p (n + 1))) ≤ 2 := by
+      rw [div_le_iff₀ hpos]
+      linarith [lower n]
+    refine (mul_le_mul ih (div_le_div_of_nonneg_right
+      (add_le_add_right hw (n + 1 : ℝ)) (by positivity : 0 ≤ (n + 2 : ℝ)))
+        (by positivity) (by positivity)).trans ?_
+    push_cast
+    apply le_of_eq
+    field_simp
+
 end RankTransform

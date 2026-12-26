@@ -72,4 +72,5 @@ public import QuantumComputation.Registers.Basic
 public import QuantumComputation.Registers.Basis
 public import QuantumComputation.Registers.Embed
 public import QuantumComputation.Registers.Measurement
+public import QuantumComputation.Registers.ReadoutMargin
 public import QuantumComputation.Registers.Reset

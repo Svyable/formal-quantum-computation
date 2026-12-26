@@ -16,10 +16,14 @@ open scoped BigOperators NNReal Matrix MatrixOrder InnerProductSpace
 
 namespace EffectEnvelope.Examples
 
+/-- One half as an exact unit-interval scalar. -/
 noncomputable def half : unitInterval := ⟨1/2, by norm_num, by norm_num⟩
+/-- Three quarters as an exact unit-interval scalar. -/
 noncomputable def threeQuarter : unitInterval := ⟨3/4, by norm_num, by norm_num⟩
 
+/-- The constant effect I/2. -/
 noncomputable def flatHalf : Observable (Fin 2) := Observable.diagonal (fun _ ↦ half)
+/-- The constant effect 3I/4. -/
 noncomputable def flatThreeQuarter : Observable (Fin 2) :=
   Observable.diagonal (fun _ ↦ threeQuarter)
 
@@ -32,6 +36,7 @@ theorem flatThreeQuarter_val :
   rw [HermitianMat.smul_one_eq_diagonal]
   rfl
 
+/-- The normalized fully mixed qubit density matrix I/2. -/
 noncomputable def mixed : 𝒟 (Fin 2) :=
   ⟨flatHalf.1, flatHalf.2.1, by rw [flatHalf_val, HermitianMat.trace_smul]; norm_num⟩
 
@@ -47,6 +52,7 @@ theorem mixed_score (A : Observable (Fin 2)) :
   change ⟪A.1, flatHalf.1⟫_ℝ = _
   rw [flatHalf_val, HermitianMat.inner_smul_right, HermitianMat.inner_one]
 
+/-- Computational basis projector with unit weight. -/
 noncomputable def computBasis (i : Fin 2) : Observable (Fin 2) := Observable.single i 1
 
 theorem computBasis_sum : (computBasis 0).1 + (computBasis 1).1 = 1 := by
@@ -83,6 +89,7 @@ theorem no_single_complementary_cover (i : Fin 2) :
 noncomputable def basisUnitary (j : Fin 3) : 𝐔[Fin 2] :=
   if j = 0 then 1 else if j = 1 then Qubit.H else Qubit.S * Qubit.H
 
+/-- The six rank-one effects of the three complementary Pauli eigenbases. -/
 noncomputable def pauliMenu (a : Fin 3 × Fin 2) : Observable (Fin 2) :=
   Observable.conjUnitary (basisUnitary a.1) (computBasis a.2)
 

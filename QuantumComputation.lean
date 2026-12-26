@@ -60,6 +60,7 @@ public import QuantumComputation.QuantumHoareLogic.ResourceCounting.CostBounds
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Examples
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Loops
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Lossless
+public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Potential
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.PowerLawCost
 public import QuantumComputation.QuantumHoareLogic.Semantics
 public import QuantumComputation.QuantumHoareLogic.Store

@@ -58,7 +58,7 @@ theorem mixture_sound (A : ι → Observable (Fin d)) (E : Observable (Fin d))
     _ = (∑ i, w i * score ρ (A i)) + δ * (ρ.trace : ℝ) := by
       simp [mixture, score, HermitianMat.inner_add_left, sum_inner,
         HermitianMat.inner_smul_left, HermitianMat.one_inner]
-    _ ≤ _ := add_le_add_right hsumle _
+    _ ≤ _ := by linarith only [hsumle]
 
 /-- Normalized inputs pay the ordinary additive tolerance. -/
 theorem mixture_sound_normalized (A : ι → Observable (Fin d)) (E : Observable (Fin d))

@@ -65,9 +65,10 @@ theorem loss_wp (r : unitInterval) (Θ : CQAssertion (Store Unit) 1) (σ : Store
   apply HermitianMat.ext
   rw [lossProgram, resetStore, wp_qMeasure, wp_assign]
   simp only [CQAssertion.qMeasure, CQAssertion.subst_apply, HermitianMat.mat_smul]
-  rw [CQAssertion.sum_apply, Observable.sum_coe, Fin.sum_univ_one,
-    CQAssertion.conj_apply, Observable.conj_coe, HermitianMat.conj_apply_mat,
-    Matrix.conjTranspose_conjTranspose]
+  with_unfolding_all
+    rw [CQAssertion.sum_apply, Observable.sum_coe, Fin.sum_univ_one,
+      CQAssertion.conj_apply, Observable.conj_coe, HermitianMat.conj_apply_mat,
+      Matrix.conjTranspose_conjTranspose]
   change ((lossMeasurement r).1 0)ᴴ * (Θ (σ.subst () (fun _ ↦ 0))).1.mat *
       (lossMeasurement r).1 0 = survive r • (Θ (σ.subst () (fun _ ↦ 0))).1.mat
   ext i j

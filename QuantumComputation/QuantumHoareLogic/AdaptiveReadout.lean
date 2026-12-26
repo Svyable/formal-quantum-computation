@@ -62,6 +62,7 @@ theorem wp_select (res : Var) (K : Fin d → QProg Var d) (θ : CQAssertion (Sto
     wp (select res K) θ σ = wp (K i) θ σ := by
   have hf : Function.Injective (fun i : Fin d ↦ (i.val : ℤ)) := by
     intro a b h
+    change (a.val : ℤ) = (b.val : ℤ) at h
     exact Fin.ext (by exact_mod_cast h)
   exact wp_applyIndexedProg _ hf K (fun τ ↦ τ res) (List.finRange d) i
     (List.mem_finRange i) θ σ hi
@@ -140,8 +141,10 @@ theorem wp_fixed_hadamard_target (V : Unitary (2 ^ m)) (x y : Var)
     rw [hadamardMatrix_apply_zero, map_div₀, map_one, Complex.normSq_ofReal,
       Real.mul_self_sqrt (by positivity)]
   simp only [h, ← Finset.mul_sum]
-  have e := congrArg (fun M : Matrix (Fin (2 ^ m)) (Fin (2 ^ m)) ℂ ↦ M target target)
-    (Matrix.UnitaryGroup.mul_star_self V)
+  have hu : V.val * V.valᴴ = 1 := by
+    rw [← Matrix.star_eq_conjTranspose]
+    exact V.2.2
+  have e := congrArg (fun M : Matrix (Fin (2 ^ m)) (Fin (2 ^ m)) ℂ ↦ M target target) hu
   have he : (∑ i : Fin (2 ^ m), (Complex.normSq (V.val target i) : ℂ)) = 1 := by
     simpa [Complex.normSq_eq_conj_mul_self, Matrix.mul_apply, Matrix.star_apply, mul_comm] using e
   rw [he, mul_one]

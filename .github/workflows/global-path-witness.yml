@@ -1,0 +1,91 @@
+name: Quantum global path witness kernel
+on:
+  push:
+    branches: [research/quantum-global-path-witness]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch pinned dependencies
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          use-mathlib-cache: true
+          use-github-cache: false
+          build: false
+          test: false
+          lint: false
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            .lake/build
+            .lake/packages/physlib/.lake/build
+          key: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Restore focused dependency cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            .lake/build
+            .lake/packages/physlib/.lake/build
+          key: information-envelope-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Exact source and pin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/Global.lean QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/Global/Examples.lean
+      - name: Core source build
+        run: lake --wfail build QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global
+      - name: Actual global sharp witness and mixture control
+        run: lake --wfail build QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global.Examples
+      - name: Direct warning-fatal source and named audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/Global.lean
+          lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/Global/Examples.lean
+          audit="$RUNNER_TEMP/ConfidenceAudit.lean"
+          cat > "$audit" <<'EOF'
+          module
+          import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global
+          import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global.Examples
+          #print axioms HorizonPruning.Global.scaleState_apply
+          #print axioms HorizonPruning.Global.scaleState_trace
+          #print axioms HorizonPruning.Global.scaleState_expect
+          #print axioms HorizonPruning.Global.nnWeight_le_one
+          #print axioms HorizonPruning.Global.weightedState_trace_sum
+          #print axioms HorizonPruning.Global.mixInputs_trace
+          #print axioms HorizonPruning.Global.mixInputs_expect
+          #print axioms HorizonPruning.Global.inputLoss_mixed
+          #print axioms HorizonPruning.Global.finite_cover
+          #print axioms HorizonPruning.Global.global_weighted_cover
+          #print axioms HorizonPruning.Global.global_storewise_complete
+          #print axioms HorizonPruning.Global.global_witness_iff
+          #print axioms HorizonPruning.Global.global_subnormalized
+          #print axioms HorizonPruning.Global.Examples.fullInput_trace
+          #print axioms HorizonPruning.Global.Examples.normalized_mixture_control
+          #print axioms HorizonPruning.Global.Examples.diagonal_global_witness
+          #print axioms HorizonPruning.Global.Examples.global_guard_threshold
+          EOF
+          lake env lean -DwarningAsError=true "$audit" | tee "$RUNNER_TEMP/confidence-audit.log"
+          python3 - "$RUNNER_TEMP/confidence-audit.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          expected=set("scaleState_apply scaleState_trace scaleState_expect nnWeight_le_one weightedState_trace_sum mixInputs_trace mixInputs_expect inputLoss_mixed finite_cover global_weighted_cover global_storewise_complete global_witness_iff global_subnormalized Examples.fullInput_trace Examples.normalized_mixture_control Examples.diagonal_global_witness Examples.global_guard_threshold".split())
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'HorizonPruning\.Global\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'HorizonPruning\.Global\.([\w.]+)' does not depend on any axioms",data)]
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected,rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          print("Exact named standard-only axiom audits:",len(rows))
+          PY
+      - name: Independent module replay
+        run: |
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.Global.Examples

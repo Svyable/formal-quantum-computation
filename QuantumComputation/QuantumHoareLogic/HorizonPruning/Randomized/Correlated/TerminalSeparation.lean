@@ -38,7 +38,7 @@ def UniversalWitness {Var : Type} {d : ℕ} {ι : Type*}
 the identity; hence its Loewner order is total. -/
 theorem scalar_trace_form (A : HermitianMat (Fin 1) ℂ) : A = A.trace • 1 := by
   have h : (A.trace : ℂ) = A.mat 0 0 := by
-    simpa [Matrix.trace, Fin.sum_univ_one] using HermitianMat.trace_eq_trace_rc A
+    exact (HermitianMat.trace_eq_trace_rc A).trans (by simp [Matrix.trace])
   apply HermitianMat.ext
   ext i j
   fin_cases i
@@ -72,9 +72,6 @@ theorem constant_wp (i : Fin 2) (Θ : CQAssertion (Store Unit) 1) (σ : Store Un
     wp (constantReset i) Θ σ = Θ (storeAt i) := by
   rw [constantReset, wp_assign, CQAssertion.subst_apply]
   congr 1
-  funext x
-  cases x
-  simp [storeAt]
 
 theorem binary_wp (Θ : CQAssertion (Store Unit) 1) (σ : Store Unit) :
     wp binaryReset Θ σ = if σ () = 0 then Θ (storeAt 0) else Θ (storeAt 1) := by
@@ -149,7 +146,7 @@ theorem universal_lower (w : Fin 2 → ℝ) (hw : w ∈ weights (Fin 2)) (δ : �
   linarith only [hh 0, hh 1, hs]
 
 /-- One fair prior, independent of both input and terminal assertion. -/
-def fairWeights (_ : Fin 2) : ℝ := 1/2
+noncomputable def fairWeights (_ : Fin 2) : ℝ := 1/2
 
 theorem fairWeights_mem : fairWeights ∈ weights (Fin 2) :=
   ⟨fun _ ↦ by norm_num [fairWeights], by norm_num [fairWeights, Fin.sum_univ_two]⟩
@@ -170,13 +167,17 @@ theorem universal_fair : UniversalWitness constantReset binaryReset fairWeights 
       E₀ = (1/2 : ℝ) • E₀ + 0 + (1/2 : ℝ) • E₀ := by
         rw [add_zero, ← add_smul]
         norm_num
-      _ ≤ _ := by gcongr
+      _ ≤ _ := by
+        gcongr
+        exact smul_nonneg (by norm_num) h₁
   have hb : E₁ ≤ (1/2 : ℝ) • E₀ + (1/2 : ℝ) • E₁ + (1/2 : ℝ) • 1 := by
     calc
       E₁ = 0 + (1/2 : ℝ) • E₁ + (1/2 : ℝ) • E₁ := by
         rw [zero_add, ← add_smul]
         norm_num
-      _ ≤ _ := by gcongr
+      _ ≤ _ := by
+        gcongr
+        exact smul_nonneg (by norm_num) h₀
   have hm : mixture (fun i ↦ wp (constantReset i) Θ σ) fairWeights =
       (1/2 : ℝ) • E₀ + (1/2 : ℝ) • E₁ := by
     simp [mixture, Fin.sum_univ_two, fairWeights, constant_wp, E₀, E₁]

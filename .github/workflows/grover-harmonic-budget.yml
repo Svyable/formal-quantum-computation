@@ -65,12 +65,17 @@ jobs:
           #print axioms MultiSearch.HarmonicCost.program_harmonic_budget
           #print axioms MultiSearch.HarmonicCost.zero_horizon_cost
           #print axioms MultiSearch.HarmonicCost.optimum_harmonic_one_sharp
+          #print axioms MultiSearch.HarmonicCost.empty_attempt_exact
+          #print axioms MultiSearch.HarmonicCost.empty_block_exact
+          #print axioms MultiSearch.HarmonicCost.fullReserve_eq
+          #print axioms MultiSearch.HarmonicCost.optimum_full_ledger
+          #print axioms MultiSearch.HarmonicCost.optimum_full_reserve_cost
           EOF
           lake env lean -DwarningAsError=true "$a" | tee "$RUNNER_TEMP/audit.log"
           python3 - "$RUNNER_TEMP/audit.log" <<'PY'
           import re,sys
           from pathlib import Path
-          names=set("marked_weight_eq outcome_average_le meanNN_eq attempt_average_le block_average_le harmonic_sum harmonic_pow marked_tariff_sum loop_harmonic search_harmonic_budget program_harmonic_budget zero_horizon_cost optimum_harmonic_one_sharp".split())
+          names=set("marked_weight_eq outcome_average_le meanNN_eq attempt_average_le block_average_le harmonic_sum harmonic_pow marked_tariff_sum loop_harmonic search_harmonic_budget program_harmonic_budget zero_horizon_cost optimum_harmonic_one_sharp empty_attempt_exact empty_block_exact fullReserve_eq optimum_full_ledger optimum_full_reserve_cost".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MultiSearch\.HarmonicCost\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MultiSearch\.HarmonicCost\.([\w.]+)' does not depend on any axioms",data)]

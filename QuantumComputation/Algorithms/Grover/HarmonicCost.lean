@@ -410,5 +410,98 @@ theorem optimum_harmonic_one_sharp (rank : Fin d ≃ Fin d) (hd : 1 < d)
   rw [optimum_one_block_cost rank hd Δ]
   norm_num [tariff, harmonic]
 
+/-- Every trial fails when the target set is empty, and still pays its
+verification assignment and the randomly selected number of phase calls. -/
+theorem empty_trial_exact (t : ℕ) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    trialLedger (∅ : Finset (Fin d)) t Y N = (t : ℝ≥0∞) + 1 + N := by
+  simp [trialLedger, ← Finset.sum_mul, bornWeight_sum, add_assoc]
+
+theorem empty_attempt_exact (M : ℕ) (hm : 0 < M) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    attemptLedger (∅ : Finset (Fin d)) M Y N = (meanNN M : ℝ≥0∞) + N := by
+  have hs : (∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) *
+      ((t.val : ℝ≥0∞) + 1 + N)) =
+      (∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((t.val : ℝ≥0∞) + 1)) + N := by
+    rw [show (∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((t.val : ℝ≥0∞) + 1 + N)) =
+      ∑ t : Fin M, (((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((t.val : ℝ≥0∞) + 1) +
+        ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * N) from Finset.sum_congr rfl fun _ _ => mul_add _ _ _,
+      Finset.sum_add_distrib, ← Finset.sum_mul, uniformWeight_sum M hm, one_mul]
+  rw [attemptLedger, meanNN_coe M hm]
+  simp only [empty_trial_exact, Nat.cast_zero, zero_add, hs]
+  calc
+    _ = ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) +
+        ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) *
+          (∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((t.val : ℝ≥0∞) + 1)) +
+        (((2 : ℝ≥0)⁻¹ : ℝ≥0∞) + ((2 : ℝ≥0)⁻¹ : ℝ≥0∞)) * N := by ring
+    _ = _ := by rw [half_total, one_mul]
+
+theorem empty_block_exact (M : ℕ) (hm : 0 < M) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞)
+    (l : ℕ) :
+    blockLedger (∅ : Finset (Fin d)) M Y N l =
+      (l : ℝ≥0∞) * (meanNN M : ℝ≥0∞) + N := by
+  induction l with
+  | zero => simp [blockLedger]
+  | succ l ih =>
+    rw [blockLedger, empty_attempt_exact M hm, ih, Nat.cast_succ]
+    ring
+
+/-- Reserve for k complete consecutive doubled windows. -/
+def fullReserve (M : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => 8*M + fullReserve (2*M) k
+
+theorem fullReserve_eq (M k : ℕ) : fullReserve M k = 8*M*(2^k-1) := by
+  induction k generalizing M with
+  | zero => simp [fullReserve]
+  | succ k ih =>
+    rw [fullReserve, ih, pow_succ]
+    calc
+      _ = 8*M*(1+2*(2^k-1)) := by ring
+      _ = _ := by
+        congr 1
+        have hp : 0 < (2^k : ℕ) := by positivity
+        omega
+
+/-- All k funded blocks are executed at the true minimum.
+Their time budgets double, but a failed block never exits early. -/
+theorem optimum_full_ledger (rank : Fin d ≃ Fin d) (k : ℕ) :
+    ∀ M, 0 < M →
+      loopLedger rank k (fullReserve M k) M (optimum rank) =
+        (((fullReserve M k : ℝ≥0)/4 + 6*k + 1 : ℝ≥0) : ℝ≥0∞) := by
+  induction k with
+  | zero =>
+    intro M hm
+    norm_num [loopLedger, fullReserve]
+  | succ k ih =>
+    intro M hm
+    have hf : 8*M ≤ fullReserve M (k+1) := by simp [fullReserve]
+    have hs : fullReserve M (k+1) - 8*M = fullReserve (2*M) k := by
+      simp [fullReserve]
+    rw [loopLedger, ite_eq_left hf]
+    simp only [optimum, Equiv.apply_symm_apply, Fin.val_zero]
+    rw [show better rank 0 = ∅ by simp [better], hs, empty_block_exact M hm]
+    have hh := ih (2*M) (by omega)
+    change 8 * (meanNN M : ℝ≥0∞) +
+      loopLedger rank k (fullReserve (2*M) k) (2*M) (optimum rank) = _
+    rw [hh]
+    have hc : (8 : ℝ≥0)*meanNN M +
+        ((fullReserve (2*M) k : ℝ≥0)/4 + 6*k + 1) =
+        (fullReserve M (k+1) : ℝ≥0)/4 + 6*(k+1) + 1 := by
+      rw [meanNN_eq M hm, fullReserve]
+      push_cast
+      ring
+    exact_mod_cast hc
+
+/-- Parametric sharpness of the reserve coefficient and per-block overhead
+for a pointwise incumbent at the true minimum. This is an actual QProg
+execution, not a lower bound for the uniformly initialized search. -/
+theorem optimum_full_reserve_cost (rank : Fin d ≃ Fin d) (hd : 1 < d)
+    (M k : ℕ) (hm : 0 < M) (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m)
+      (loop rank k (8*M*(2^k-1)) M hm (optimum rank)).code Δ =
+       (Δ.trace : ℝ≥0∞) *
+         ((((8*M*(2^k-1) : ℕ) : ℝ≥0)/4 + 6*k + 1 : ℝ≥0) : ℝ≥0∞) := by
+  rw [← fullReserve_eq M k]
+  rw [loop_exact rank hd k (fullReserve M k) M hm (optimum rank) Δ, optimum_full_ledger rank k M hm]
+
 end MultiSearch.HarmonicCost
 end

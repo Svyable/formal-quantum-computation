@@ -88,7 +88,7 @@ theorem per_terminal_zero (Θ : CQAssertion (Store Unit) 1) :
   exact scalar_le_of_trace_le _ _ (hmax (classOf m σ))
 
 /-- Native finite-horizon stage with an arbitrary number of retained
-constant reset programs, at continuation-wise tolerance zero. -/
+programs writing a fixed class, at continuation-wise tolerance zero. -/
 noncomputable def resetStage : Stage Unit 1 (Fin m) where
   original := classReset m
   retained := constantReset m

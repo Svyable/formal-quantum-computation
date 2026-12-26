@@ -21,6 +21,7 @@ public import QuantumComputation.Algorithms.Grover.Controller
 public import QuantumComputation.Algorithms.Grover.Cost
 public import QuantumComputation.Algorithms.Grover.EarlyStopping
 public import QuantumComputation.Algorithms.Grover.EarlyStoppingAnalysis
+public import QuantumComputation.Algorithms.Grover.ExactCost
 public import QuantumComputation.Algorithms.Grover.MultiTarget
 public import QuantumComputation.Algorithms.Grover.Operators
 public import QuantumComputation.Algorithms.Grover.RankSearch

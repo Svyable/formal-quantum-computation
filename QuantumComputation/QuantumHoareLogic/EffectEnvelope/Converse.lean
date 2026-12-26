@@ -44,9 +44,11 @@ private theorem weights_compact : IsCompact (weights ι) := by
     apply IsClosed.inter
     · exact isClosed_iInter fun i ↦ isClosed_le continuous_const (continuous_apply i)
     · exact isClosed_eq (by fun_prop) continuous_const
-  apply IsCompact.of_isClosed_subset (isCompact_Icc (α := ι → ℝ)) hc
+  have hk : IsCompact (Set.Icc (0 : ι → ℝ) 1) := isCompact_Icc
+  apply IsCompact.of_isClosed_subset hk hc
   intro w hw
   exact ⟨hw.1, fun i ↦ by
+    change w i ≤ (1 : ℝ)
     rw [← hw.2]
     exact Finset.single_le_sum (fun j _ ↦ hw.1 j) (Finset.mem_univ i)⟩
 
@@ -96,7 +98,7 @@ theorem mixture_complete (hd : 0 < d) (A : ι → Observable (Fin d))
     fun_prop
   have hfx (w : ι → ℝ) : Continuous (f w) := by
     unfold f
-    apply continuous_finset_sum
+    apply continuous_finsetSum
     intro i _
     exact continuous_const.mul (HermitianMat.inner_bilinForm_Continuous (E.1 - (A i).1))
   have cv (y : HermitianMat (Fin d) ℂ) : ConvexOn ℝ X (fun w ↦ f w y) := by
@@ -131,7 +133,7 @@ theorem mixture_complete (hd : 0 < d) (A : ι → Observable (Fin d))
     have hh := h σ hsigma
     rw [hiBest] at hh
     have heq : f (Pi.single i 1) b = score σ E - score σ (A i) := by
-      simp [f, score, Pi.single_apply, HermitianMat.inner_sub_left, σ, Finset.sum_ite_eq']
+      simp [f, score, Pi.single_apply, HermitianMat.inner_sub_right, σ, Finset.sum_ite_eq']
     rw [heq]
     linarith
   refine ⟨w, hw'.1, hw'.2, sub_nonneg.mp ?_⟩
@@ -144,10 +146,10 @@ theorem mixture_complete (hd : 0 < d) (A : ι → Observable (Fin d))
   have hh : f w ρ.1 ≤ δ :=
     (hs (Pi.single i 1) (weights_single _) ρ.1 hρY).trans hf
   have heq : f w ρ.1 = ⟪E.1, ρ.1⟫_ℝ - ⟪mixture A w, ρ.1⟫_ℝ := by
-    simp only [f, mixture, HermitianMat.inner_sub_left, mul_sub, Finset.sum_sub_distrib,
+    simp only [f, mixture, HermitianMat.inner_sub_right, mul_sub, Finset.sum_sub_distrib,
       ← Finset.sum_mul, hw'.2, one_mul, sum_inner, HermitianMat.inner_smul_left]
   rw [heq] at hh
-  rw [HermitianMat.inner_sub_left, HermitianMat.inner_add_left,
+  rw [HermitianMat.inner_sub_right, HermitianMat.inner_add_left,
     HermitianMat.inner_smul_left, HermitianMat.one_inner, ht, mul_one]
   linarith
 

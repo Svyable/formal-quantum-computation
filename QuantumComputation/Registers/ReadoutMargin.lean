@@ -91,7 +91,7 @@ theorem povm_coordinate_le (Λ : POVM X d) (ρ σ : MState d) (x : X) :
     |((Λ.measure ρ x : Prob) : ℝ) - ((Λ.measure σ x : Prob) : ℝ)| ≤ TrDistance ρ σ := by
   obtain ⟨P, N, hP, hN, hA, hPt, hNt⟩ := traceDistance_split ρ σ
   change |⟪Λ.mats x, ρ.M⟫ - ⟪Λ.mats x, σ.M⟫| ≤ _
-  rw [← HermitianMat.inner_sub_right, hA, HermitianMat.inner_sub_right]
+  rw [← HermitianMat.inner_sub_left, hA, HermitianMat.inner_sub_left]
   have hp0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hP
   have hn0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hN
   have hp : ⟪Λ.mats x, P⟫ ≤ P.trace := by
@@ -112,7 +112,7 @@ theorem povm_l1_le (Λ : POVM X d) (ρ σ : MState d) :
       |((Λ.measure ρ x : Prob) : ℝ) - ((Λ.measure σ x : Prob) : ℝ)| ≤
         ⟪Λ.mats x, P⟫ + ⟪Λ.mats x, N⟫ := by
     change |⟪Λ.mats x, ρ.M⟫ - ⟪Λ.mats x, σ.M⟫| ≤ _
-    rw [← HermitianMat.inner_sub_right, hA, HermitianMat.inner_sub_right]
+    rw [← HermitianMat.inner_sub_left, hA, HermitianMat.inner_sub_left]
     have hp0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hP
     have hn0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hN
     exact abs_le.mpr ⟨by linarith, by linarith⟩
@@ -166,6 +166,7 @@ theorem kraus_measure_eq_readout (M : CompleteMeasurement n i) (ρ : MState (Fin
     (ρ.M.conj (M.1 o)).trace
   rw [← HermitianMat.inner_one (ρ.M.conj (M.1 o)), HermitianMat.inner_conj_left,
     HermitianMat.inner_comm]
+  simp only [Matrix.conjTranspose_conjTranspose]
 
 /-- The same probability is the trace of the partial-density branch
 used by the project's classical-quantum operational semantics. -/

@@ -182,7 +182,7 @@ theorem draw_exact (S : Finset (Fin d)) (hd : 1 < d) (t : ℕ)
       measured_trace S t i Δ
   rw [draw, expectedCost_qSeq, expectedCost_qSeq, expectedCost_qSet,
     Semantic.counted_gates S hd, readout_exact _ _ K c hc]
-  simp only [Control.queries, ENNReal.coe_zero, mul_zero, zero_add, Lossless.qSet.trace_eq]
+  simp [Control.queries, Lossless.qSet.trace_eq]
   change _ + (∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i) = _
   simp only [he, ENNReal.coe_mul, mul_add, Finset.mul_sum]
   congr 1
@@ -310,7 +310,7 @@ theorem loop_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (t : ℕ) :
         (loopLedger rank t (r - 8 * M) 1)
         (loopLedger rank t (r - 8 * M) (2 * M) i)
         (ih _ 1 (by decide)) (ih _ _ (by omega) i) 8
-    next h => exact finish_exact _ _
+    next h => exact finish_exact (optimum rank) i
 
 /-- The exact semantic expected comparison cost of the finite compiled
 minimum finder, including failed trials and the final output write.
@@ -329,8 +329,8 @@ theorem search_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
 theorem bornWeight_sum (S : Finset (Fin d)) (t : ℕ) :
     ∑ i, (bornWeight S t i : ℝ≥0∞) = 1 := by
   have h : ∑ i, bornWeight S t i = 1 := by
-    apply Subtype.ext
-    simpa [bornWeight] using normalized S t
+    have hh : ∑ i, (bornWeight S t i : ℝ) = 1 := normalized S t
+    exact_mod_cast hh
   exact_mod_cast h
 
 /-- Uniform weights sum to one for a nonempty finite choice. -/
@@ -338,7 +338,16 @@ theorem uniformWeight_sum (M : ℕ) (hm : 0 < M) :
     ∑ _i : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) = 1 := by
   have h : (∑ _i : Fin M, (M : ℝ≥0)⁻¹) = 1 := by
     simp [Finset.sum_const, nsmul_eq_mul, Nat.ne_of_gt hm]
-  exact_mod_cast h
+  have hh := congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) h
+  simpa only [ENNReal.coe_finset_sum, ENNReal.coe_one,
+    ENNReal.coe_inv (by positivity : (M : ℝ≥0) ≠ 0)] using hh
+
+private theorem half_sum :
+    ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) + ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) = 1 := by
+  have h : (2 : ℝ≥0)⁻¹ + (2 : ℝ≥0)⁻¹ = 1 := by norm_num
+  have hh := congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) h
+  simpa only [ENNReal.coe_add, ENNReal.coe_one,
+    ENNReal.coe_inv (by norm_num : (2 : ℝ≥0) ≠ 0)] using hh
 
 theorem trialLedger_le (S : Finset (Fin d)) (t : ℕ) (Y : Fin d → ℝ≥0∞) (N B : ℝ≥0∞)
     (hy : ∀ i, Y i ≤ B) (hn : N ≤ B) :
@@ -364,16 +373,18 @@ theorem attemptLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
       (M : ℝ≥0∞) + B := by
     calc
       _ ≤ ∑ _t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) :=
-        Finset.sum_le_sum fun i _ => mul_le_mul_left' (h i.val i.isLt) _
+        Finset.sum_le_sum fun i _ => by gcongr; exact h i.val i.isLt
       _ = _ := by rw [← Finset.sum_mul, uniformWeight_sum M hm, one_mul]
   unfold attemptLedger
   calc
     _ ≤ ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) +
         ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) :=
-      add_le_add (mul_le_mul_left' (h 0 hm) _) (mul_le_mul_left' hs _)
+      by
+        gcongr
+        · exact h 0 hm
+        · exact hs
     _ = _ := by
-      rw [← add_mul, ← ENNReal.coe_add, show (2 : ℝ≥0)⁻¹ + (2 : ℝ≥0)⁻¹ = 1 by norm_num,
-        ENNReal.coe_one, one_mul]
+      rw [← add_mul, half_sum, one_mul]
 
 theorem blockLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
     (Y : Fin d → ℝ≥0∞) (N B : ℝ≥0∞) (hy : ∀ i, Y i ≤ B) (hn : N ≤ B)
@@ -383,16 +394,16 @@ theorem blockLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
   | succ l ih =>
     rw [blockLedger]
     have hy' (i : Fin d) : Y i ≤ ((l * M : ℕ) : ℝ≥0∞) + B :=
-      (hy i).trans (le_add_of_nonneg_left (zero_le _))
+      (hy i).trans (le_add_of_nonneg_left (zero_le : 0 ≤ _))
     apply (attemptLedger_le S M hm Y _ _ hy' ih).trans
     rw [Nat.succ_mul]
     push_cast
-    ring
+    ring_nf
 
 /-- The actual reserve pays for every executed attempt and final write,
 without any unobservable early termination at the true minimum. -/
 theorem loopLedger_budget (rank : Fin d ≃ Fin d) (t : ℕ) :
-    ∀ r M (hm : 0 < M) i, loopLedger rank t r M i ≤ (r : ℝ≥0∞) + 1 := by
+    ∀ r M, 0 < M → ∀ i, loopLedger rank t r M i ≤ (r : ℝ≥0∞) + 1 := by
   induction t with
   | zero => intro r M hm i; simp [loopLedger]
   | succ t ih =>
@@ -415,11 +426,12 @@ theorem search_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
     expectedCost (Control.queries m) (search rank B).code Δ ≤
       (Δ.trace : ℝ≥0∞) * ((B : ℝ≥0∞) + 1) := by
   rw [search_exact rank hd B]
-  apply mul_le_mul_left'
+  gcongr
   calc
     _ ≤ ∑ _i : Fin d, ((d : ℝ≥0)⁻¹ : ℝ≥0∞) * ((B : ℝ≥0∞) + 1) :=
-      Finset.sum_le_sum fun i _ => mul_le_mul_left' (loopLedger_budget rank B B 1
-        (by decide) i) _
+      Finset.sum_le_sum fun i _ => by
+        gcongr
+        exact loopLedger_budget rank B B 1 (by decide) i
     _ = _ := by rw [← Finset.sum_mul, uniformWeight_sum d (by positivity), one_mul]
 
 /-- The original finite-error controller's comparison cost has constant 480
@@ -435,12 +447,10 @@ costs one verification, and runs the failure continuation. -/
 theorem empty_attempt_one (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
     attemptLedger (∅ : Finset (Fin d)) 1 Y N = 1 + N := by
   have h : trialLedger (∅ : Finset (Fin d)) 0 Y N = 1 + N := by
-    simp only [trialLedger, Nat.cast_zero, zero_add, Finset.not_mem_empty, if_false,
-      ← Finset.sum_mul, bornWeight_sum, one_mul]
+    simp [trialLedger, ← Finset.sum_mul, bornWeight_sum]
   simp only [attemptLedger, Fin.sum_univ_one, Fin.val_zero, Nat.cast_one, inv_one,
     ENNReal.coe_one, one_mul, h]
-  rw [← add_mul, ← ENNReal.coe_add, show (2 : ℝ≥0)⁻¹ + (2 : ℝ≥0)⁻¹ = 1 by norm_num,
-    ENNReal.coe_one, one_mul]
+  rw [← add_mul, half_sum, one_mul]
 
 theorem empty_block_one (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) (l : ℕ) :
     blockLedger (∅ : Finset (Fin d)) 1 Y N l = (l : ℝ≥0∞) + N := by

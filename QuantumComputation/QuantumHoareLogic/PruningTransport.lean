@@ -115,7 +115,7 @@ theorem expect_pointState (σ : State) (ρ : 𝒟 (Fin d)) (E : CQAssertion Stat
   · intro τ hτ
     simp [pointState, hτ]
 
-variable {Var : Type} [DecidableEq Var]
+variable {Var : Type} [DecidableEq Var] [NeZero d]
 
 omit [Nonempty ι] in
 /-- Exact pullback expectation bound: the tolerance is charged only to
@@ -164,6 +164,7 @@ theorem wp_preserves_witness (p : QProg Var d)
   simp only [mixture, sum_inner, HermitianMat.inner_smul_left]
   linarith only [hh]
 
+omit [NeZero d] in
 /-- Observable-store menu selection. The action selector may depend on the
 recorded store and on the specified input ensemble, but not on an unobserved
 decomposition within a store. -/

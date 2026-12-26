@@ -19,11 +19,11 @@ variable {d : ℕ} {ι : Type*} [Fintype ι] [Nonempty ι]
 
 /-- Probability weights as an ambient compact convex set. The ambient type
 is needed by Sion rather than the subtype convex-space API. -/
-private def weights (ι : Type*) [Fintype ι] : Set (ι → ℝ) :=
+def weights (ι : Type*) [Fintype ι] : Set (ι → ℝ) :=
   {w | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1}
 
 omit [Nonempty ι] in
-private theorem weights_convex : Convex ℝ (weights ι) := by
+theorem weights_convex : Convex ℝ (weights ι) := by
   intro x hx y hy a b ha hb hab
   refine ⟨fun i ↦ add_nonneg (mul_nonneg ha (hx.1 i)) (mul_nonneg hb (hy.1 i)), ?_⟩
   change ∑ i, (a * x i + b * y i) = 1
@@ -31,7 +31,7 @@ private theorem weights_convex : Convex ℝ (weights ι) := by
     hx.2, hy.2, mul_one, mul_one, hab]
 
 omit [Nonempty ι] in
-private theorem weights_single (i : ι) [DecidableEq ι] :
+theorem weights_single (i : ι) [DecidableEq ι] :
     Pi.single i 1 ∈ weights ι := by
   refine ⟨fun j ↦ ?_, ?_⟩
   · simp only [Pi.single_apply]
@@ -39,7 +39,7 @@ private theorem weights_single (i : ι) [DecidableEq ι] :
   · simp
 
 omit [Nonempty ι] in
-private theorem weights_compact : IsCompact (weights ι) := by
+theorem weights_compact : IsCompact (weights ι) := by
   have hc : IsClosed (weights ι) := by
     have heq : weights ι = (⋂ i : ι, {w : ι → ℝ | 0 ≤ w i}) ∩
         {w | ∑ i, w i = 1} := by ext w; simp [weights]
@@ -56,10 +56,10 @@ private theorem weights_compact : IsCompact (weights ι) := by
     exact Finset.single_le_sum (fun j _ ↦ hw.1 j) (Finset.mem_univ i)⟩
 
 /-- Actual trace-one state set, used only as the convex saddle-point domain. -/
-private def densitySet (d : ℕ) : Set (HermitianMat (Fin d) ℂ) :=
+def densitySet (d : ℕ) : Set (HermitianMat (Fin d) ℂ) :=
   {ρ | 0 ≤ ρ ∧ ρ.trace = 1}
 
-private theorem densitySet_convex (d : ℕ) : Convex ℝ (densitySet d) := by
+theorem densitySet_convex (d : ℕ) : Convex ℝ (densitySet d) := by
   intro x hx y hy a b ha hb hab
   change 0 ≤ a • x + b • y ∧ (a • x + b • y).trace = 1
   exact ⟨HermitianMat.convex_cone hx.1 hy.1 ha hb, by
@@ -67,7 +67,7 @@ private theorem densitySet_convex (d : ℕ) : Convex ℝ (densitySet d) := by
       hx.2, hy.2, mul_one, mul_one]
     exact hab⟩
 
-private theorem densitySet_compact (d : ℕ) : IsCompact (densitySet d) := by
+theorem densitySet_compact (d : ℕ) : IsCompact (densitySet d) := by
   have hc : IsClosed (densitySet d) := by
     apply HermitianMat.isClosed_nonneg.inter
     exact isClosed_singleton.preimage HermitianMat.continuous_trace
@@ -75,7 +75,7 @@ private theorem densitySet_compact (d : ℕ) : IsCompact (densitySet d) := by
   intro ρ hρ
   exact ⟨hρ.1, by simpa [hρ.2] using HermitianMat.le_trace_smul_one hρ.1⟩
 
-private theorem densitySet_nonempty (hd : 0 < d) : (densitySet d).Nonempty := by
+theorem densitySet_nonempty (hd : 0 < d) : (densitySet d).Nonempty := by
   refine ⟨HermitianMat.single ⟨0, hd⟩ 1, HermitianMat.single_nonneg _ zero_le_one, ?_⟩
   exact HermitianMat.trace_single _ _
 

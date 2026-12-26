@@ -433,10 +433,13 @@ theorem search_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
         gcongr
         exact loopLedger_budget rank B B 1 (by decide) i
     _ = _ := by
-      have hu : ∑ _i : Fin d, ((↑(2 ^ m : ℕ) : ℝ≥0∞)⁻¹) = 1 := by
-        simpa only [ENNReal.coe_inv (by positivity : (d : ℝ≥0) ≠ 0), ENNReal.coe_natCast] using
-          uniformWeight_sum d (by positivity)
-      rw [← Finset.sum_mul, hu, one_mul]
+      rw [← Finset.sum_mul]
+      calc
+        _ = 1 * ((B : ℝ≥0∞) + 1) := by
+          congr 1
+          simpa [ENNReal.coe_inv (by positivity : ((2 ^ m : ℕ) : ℝ≥0) ≠ 0)] using
+            uniformWeight_sum d (by positivity)
+        _ = _ := one_mul _
 
 /-- The original finite-error controller's comparison cost has constant 480
 rather than its broader total-primitive budget's constant 2888. -/

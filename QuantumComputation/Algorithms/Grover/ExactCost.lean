@@ -30,6 +30,7 @@ def outcome (i : Fin n) (σ : Store Unit) : Prop := σ () = (i.val : ℤ)
 
 instance (i : Fin n) : DecidablePred (outcome i) := fun _ => inferInstanceAs (Decidable (_ = _))
 
+omit [NeZero D] in
 /-- Restricting a distinct outcome after excluding another outcome changes nothing. -/
 theorem restrict_outcome (Δ : CQState (Store Unit) D) (i j : Fin n) (h : j ≠ i) :
     (Δ.restrict (¬ outcome i ·)).restrict (outcome j) = Δ.restrict (outcome j) := by
@@ -182,8 +183,10 @@ theorem draw_exact (S : Finset (Fin d)) (hd : 1 < d) (t : ℕ)
       measured_trace S t i Δ
   rw [draw, expectedCost_qSeq, expectedCost_qSeq, expectedCost_qSet,
     Semantic.counted_gates S hd, readout_exact _ _ K c hc]
-  simp [Control.queries, Lossless.qSet.trace_eq]
-  change _ + (∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i) = _
+  change (Δ.trace : ℝ≥0∞) * 0 +
+    ((((interp (.qSet : Code d)).toStateFun Δ).trace : ℝ≥0∞) * t +
+      ((E.trace : ℝ≥0∞) * 0 + ∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i)) = _
+  simp only [mul_zero, zero_add, Lossless.qSet.trace_eq]
   simp only [he, ENNReal.coe_mul, mul_add, Finset.mul_sum]
   congr 1
   apply Finset.sum_congr rfl
@@ -339,7 +342,7 @@ theorem uniformWeight_sum (M : ℕ) (hm : 0 < M) :
   have h : (∑ _i : Fin M, (M : ℝ≥0)⁻¹) = 1 := by
     simp [Finset.sum_const, nsmul_eq_mul, Nat.ne_of_gt hm]
   have hh := congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) h
-  simpa only [ENNReal.coe_finset_sum, ENNReal.coe_one,
+  simpa only [ENNReal.ofNNReal_finsetSum, ENNReal.coe_one,
     ENNReal.coe_inv (by positivity : (M : ℝ≥0) ≠ 0)] using hh
 
 private theorem half_sum :

@@ -102,6 +102,7 @@ theorem exitLoop_cost (Δ : CQState (Store Unit) 1) :
 
 /-- Subnormalized branch masses 1/4 and 1/2; neither is normalized separately. -/
 noncomputable def quarter : unitInterval := ⟨1 / 4, by norm_num⟩
+/-- The active branch's half unit of input mass. -/
 noncomputable def half : unitInterval := ⟨1 / 2, by norm_num⟩
 
 theorem inputTrace_le : (pointInput 0 quarter).trace + (pointInput 1 half).trace ≤ 1 := by

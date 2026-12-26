@@ -221,6 +221,7 @@ end Kraus
 
 section CoinControls
 
+/-- A diagonal mixed qubit state with probability `p` on the zero outcome. -/
 def coinState (p : Prob) : MState (Fin 2) := MState.ofClassical (ProbDistribution.coin p)
 
 theorem coin_readout_zero (p : Prob) :
@@ -262,8 +263,11 @@ theorem coin_traceDistance (p q : Prob) :
   unfold TrDistance
   linarith
 
+/-- A biased coin favoring the zero outcome, used in the sharpness tests. -/
 def threeQuarter : Prob := ⟨3 / 4, by norm_num⟩
+/-- An unbiased coin giving the tie at the critical readout gap. -/
 def halfCoin : Prob := ⟨1 / 2, by norm_num⟩
+/-- A biased coin favoring the one outcome, used in the reversal test. -/
 def quarterCoin : Prob := ⟨1 / 4, by norm_num⟩
 
 /-- Equality at 2δ can destroy uniqueness, even for actual qubit states. -/

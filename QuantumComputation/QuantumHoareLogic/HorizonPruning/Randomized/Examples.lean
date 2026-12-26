@@ -44,8 +44,7 @@ noncomputable def guardedStage : Stage Unit 1 (Fin 2) where
         E = (1/2 : ℝ) • E + (1/2 : ℝ) • E := by
           rw [← add_smul]
           norm_num
-        _ ≤ _ := add_le_add_left
-          (smul_le_smul_of_nonneg_left he (by norm_num : (0 : ℝ) ≤ 1/2)) _
+        _ ≤ _ := by gcongr
     have hc : storeAction σ = 0 ∨ storeAction σ = 1 := by
       generalize storeAction σ = k
       fin_cases k <;> simp

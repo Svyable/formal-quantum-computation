@@ -117,9 +117,9 @@ theorem mixed_exitLoop_cost :
   norm_num [guard]
   have h : unitInterval.toNNReal half = (2 : ℝ≥0)⁻¹ := by
     ext
-    norm_num [half, unitInterval.toNNReal]
-  rw [h, ENNReal.coe_inv]
-  norm_num
+    change (1 / 2 : ℝ) = 1 / 2
+    rfl
+  rw [h, ENNReal.coe_inv (two_ne_zero : (2 : ℝ≥0) ≠ 0)] <;> norm_num
 
 /-- Identity-unitary loop: semantically it preserves the state at every
 iteration, but the cost model charges one per execution. -/
@@ -140,7 +140,8 @@ theorem infiniteLoop_cost_of_trace_pos (Δ : CQState (Store Unit) 1) (hΔ : 0 < 
 
 /-- Additivity remains exact with infinite expected cost. -/
 theorem mixed_infiniteLoop_cost :
-    expectedCost model infiniteLoop ((pointInput 0 quarter).add (pointInput 1 half) inputTrace_le) = ⊤ := by
+    expectedCost model infiniteLoop
+      ((pointInput 0 quarter).add (pointInput 1 half) inputTrace_le) = ⊤ := by
   rw [expectedCost_add_state, infiniteLoop_cost_of_trace_pos (pointInput 1 half)
     (by
       rw [trace_pointInput]

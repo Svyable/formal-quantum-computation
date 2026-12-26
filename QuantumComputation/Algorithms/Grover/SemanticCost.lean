@@ -96,7 +96,8 @@ theorem probe_cost (S : Finset (Fin d)) (hd : 1 < (d : ℕ)) (t : ℕ)
     (Δ : CQState (Store Unit) d) :
     expectedCost (Control.queries m) (probe S t) Δ = Δ.trace * (t + 1 : ℝ≥0∞) := by
   simp only [probe, expectedCost_qSeq, expectedCost_qSet, expectedCost_qMeasure,
-    expectedCost_assign, counted_gates S hd, (Lossless.qMeasure () compCompleteMeasurement).trace_eq,
+    expectedCost_assign, counted_gates S hd,
+    (Lossless.qMeasure () compCompleteMeasurement).trace_eq,
     (gates_loss S t).trace_eq, Lossless.qSet.trace_eq]
   simp [Control.queries, mul_add]
 
@@ -107,7 +108,7 @@ def price (Δ : CQState (Store Unit) d) (S : Finset (Fin d)) (t : ℕ) : ℝ :=
 lemma price_eq (Δ : CQState (Store Unit) d) (hΔ : Δ.trace = 1)
     (S : Finset (Fin d)) (hd : 1 < (d : ℕ)) (t : ℕ) :
     price Δ S t = (t : ℝ) + 1 := by
-  simp [price, probe_cost S hd, hΔ]
+  simp [price, probe_cost S hd, hΔ, ENNReal.toReal_add]
 
 /-- Count-aware descent, with the trial cost read from QProg and continuation
 values integrated against the Born distribution. -/

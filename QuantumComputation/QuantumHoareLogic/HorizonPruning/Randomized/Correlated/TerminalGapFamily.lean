@@ -67,6 +67,7 @@ theorem scalar_le_of_trace_le (A B : HermitianMat (Fin 1) ℂ) (h : A.trace ≤ 
       smul_le_smul_of_nonneg_right h zero_le_one
     _ = B := (scalar_trace_form B).symm
 
+omit [NeZero m] in
 theorem single_reset_mix (j : Fin m) (Θ : CQAssertion (Store Unit) 1) (σ : Store Unit) :
     mixture (fun i ↦ wp (constantReset m i) Θ σ) (Pi.single j 1) =
       (Θ (representative m j)).1 := by

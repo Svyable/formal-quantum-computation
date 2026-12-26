@@ -33,13 +33,15 @@ open scoped BigOperators NNReal Matrix MatrixOrder InnerProductSpace QHLExpectat
 
 namespace InformationEnvelope.Examples
 
-private def emptyStore : Store Empty := fun x ↦ nomatch x
+/-- The unique store without classical variables. -/
+def emptyStore : Store Empty := fun x ↦ nomatch x
 
-private theorem store_eq (σ : Store Empty) : σ = emptyStore := by
+theorem store_eq (σ : Store Empty) : σ = emptyStore := by
   funext x
   exact x.elim
 
-private def half : unitInterval := ⟨1/2, by norm_num, by norm_num⟩
+/-- Exact half-weight used in the two preparation branches. -/
+noncomputable def half : unitInterval := ⟨1/2, by norm_num, by norm_num⟩
 
 /-- A half-weight actual computational basis state. -/
 noncomputable def basisBranch (i : Fin 2) : CQState (Store Empty) 2 :=
@@ -89,7 +91,7 @@ private theorem flip_target :
   rw [CQAssertion.qAssign_apply_mat]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [zeroTarget, Observable.single, Qubit.X, Matrix.conjTranspose_apply,
+    norm_num [zeroTarget, Observable.single, HermitianMat.single, Qubit.X, Matrix.conjTranspose_apply,
       Matrix.mul_apply, Fin.sum_univ_two, Matrix.single_apply]
 
 /-- Matrix- and WP-checked score table, not an assumed numerical model. -/

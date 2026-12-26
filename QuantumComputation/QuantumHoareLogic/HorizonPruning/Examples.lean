@@ -32,8 +32,9 @@ noncomputable def lossMeasurement (r : unitInterval) : Measurement 1 1 := by
   have hmat : 1 - Mᴴ * M =
       Matrix.diagonal (fun _ : Fin 1 ↦ ((1 - survive r : ℝ) : ℂ)) := by
     ext i j
-    fin_cases i <;> fin_cases j
-    simp [M, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_one, survive, pow_two]
+    fin_cases i
+    fin_cases j
+    simp [M, Matrix.mul_apply, Matrix.conjTranspose_apply, survive, pow_two]
   rw [hmat, Matrix.posSemidef_diagonal_iff]
   intro i
   exact_mod_cast sub_nonneg.mpr (survive_le_one r)
@@ -52,14 +53,16 @@ theorem loss_wp (r : unitInterval) (Θ : CQAssertion (Store Unit) 1) (σ : Store
     (wp (lossProgram r) Θ σ).1 = survive r • (wp resetStore Θ σ).1 := by
   apply HermitianMat.ext
   rw [lossProgram, resetStore, wp_qMeasure, wp_assign]
-  simp only [CQAssertion.qMeasure, CQAssertion.sum_apply, Observable.sum_coe,
-    Fin.sum_univ_one, CQAssertion.conj_apply, Observable.conj_coe, HermitianMat.conj_apply_mat,
-    CQAssertion.subst_apply, Matrix.conjTranspose_conjTranspose, HermitianMat.mat_smul]
+  simp only [CQAssertion.qMeasure, CQAssertion.subst_apply, HermitianMat.mat_smul]
+  change ((lossMeasurement r).1 0)ᴴ * (Θ (σ.subst () (fun _ ↦ 0))).1.mat *
+      (((lossMeasurement r).1 0)ᴴ)ᴴ =
+    survive r • (Θ (σ.subst () (fun _ ↦ 0))).1.mat
+  rw [Matrix.conjTranspose_conjTranspose]
   ext i j
-  fin_cases i <;> fin_cases j
-  simp [lossMeasurement, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_one,
-    survive, pow_two, Matrix.smul_apply]
-  ring
+  fin_cases i
+  fin_cases j
+  simp [lossMeasurement, Matrix.mul_apply, Matrix.conjTranspose_apply, survive, pow_two,
+    mul_comm, mul_left_comm, mul_assoc]
 
 /-- The loss program's actual trace is the input trace multiplied by r². -/
 theorem loss_trace (r : unitInterval) (Δ : CQState (Store Unit) 1) :
@@ -69,7 +72,7 @@ theorem loss_trace (r : unitInterval) (Δ : CQState (Store Unit) 1) :
     (Ψ := wp resetStore (⊤ : CQAssertion (Store Unit) 1))
     (fun σ ↦ loss_wp r ⊤ σ)
   rw [expect_wp (lossProgram r) Δ, expect_top] at h
-  simpa [resetStore, wp_assign] using h
+  simpa [resetStore, wp_assign, expect_top] using h
 
 /-- A scalar stage with one retained action, whose certificate holds for
 every quantum/classical continuation, at tolerance 1−r². -/
@@ -163,7 +166,7 @@ theorem diagonal_only_witness :
       (wp .skip diagonalTarget) (fun _ ↦ 1) 0 := by
   intro σ
   rw [← diagonal_phase_unchanged]
-  simp [mixture, Fin.sum_univ_one]
+  simp [mixture]
 
 /-- No tolerance below one can replace identity by Z uniformly over
 continuations, despite their equality on the diagonal postcondition. -/

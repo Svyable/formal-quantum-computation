@@ -11,7 +11,7 @@ public import QuantumComputation.QuantumHoareLogic.HorizonPruning.Examples
 /-! # Sharpness of the conversion tariff for every tolerance in [0,1]
 
 Prepend the actual trace-decreasing scalar measurement to each
-constant reset of the m-class family. Its arbitrary survival q
+fixed-output reset of the m-class family. Its arbitrary survival q
 makes per-terminal tolerance 1−q and exact universal tolerance
 1−q/m. The normalized representative input and matching output
 tests supply the lower bound, and the general conversion theorem

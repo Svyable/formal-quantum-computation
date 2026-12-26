@@ -198,9 +198,11 @@ theorem compose_relative (ps : List (PackedStage Var d))
     RelativeCoverage (compose ps) (retentionProduct f ps) := by
   induction ps with
   | nil =>
+    have hc : Fintype.card (PathMenu ([] : List (PackedStage Var d))) = 1 :=
+      pathMenu_card ([] : List (PackedStage Var d))
     intro Θ
-    refine ⟨fun _ ↦ 1, ⟨fun _ ↦ zero_le_one, by simp⟩, fun σ ↦ ?_⟩
-    simp [compose, emptyStage, retentionProduct, mixture]
+    refine ⟨fun _ ↦ 1, ⟨fun _ ↦ zero_le_one, by simp [hc]⟩, fun σ ↦ ?_⟩
+    simp [compose, emptyStage, retentionProduct, mixture, hc]
   | cons p ps ih =>
     change RelativeCoverage (composeStage p.stage (compose ps))
       ((f p : ℝ) * retentionProduct f ps)

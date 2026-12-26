@@ -141,11 +141,12 @@ theorem universal_lower (w : Fin m → ℝ) (hw : w ∈ weights (Fin m)) (δ : �
   simp only [Finset.sum_add_distrib, hw.2, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul, mul_one] at hs
   have hp : 0 < (m : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne m)
-  apply (mul_le_mul_left hp).mp
   have he : (m : ℝ) * (1 - 1/(m : ℝ)) = (m : ℝ) - 1 := by
     field_simp [hp.ne'] <;> ring
-  rw [he]
-  linarith only [hs]
+  by_contra! hlt
+  have hmul := mul_lt_mul_of_pos_left hlt hp
+  rw [he] at hmul
+  linarith only [hs, hmul]
 
 /-- One uniform prior on the m constant resets. -/
 noncomputable def uniformWeights (_ : Fin m) : ℝ := 1/(m : ℝ)

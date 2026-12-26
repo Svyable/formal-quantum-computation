@@ -15,12 +15,17 @@ limitations under the License.
 -/
 module  -- shake: keep-all --deprecated_module: ignore
 
+public import QuantumComputation.Algorithms.Grover.AdaptiveSearch
 public import QuantumComputation.Algorithms.Grover.Amplitude
+public import QuantumComputation.Algorithms.Grover.Controller
 public import QuantumComputation.Algorithms.Grover.Cost
 public import QuantumComputation.Algorithms.Grover.EarlyStopping
 public import QuantumComputation.Algorithms.Grover.EarlyStoppingAnalysis
+public import QuantumComputation.Algorithms.Grover.MultiTarget
 public import QuantumComputation.Algorithms.Grover.Operators
+public import QuantumComputation.Algorithms.Grover.RankSearch
 public import QuantumComputation.Algorithms.Grover.SimpleGrover
+public import QuantumComputation.Algorithms.Grover.Stopping
 public import QuantumComputation.Algorithms.Grover.Verification
 public import QuantumComputation.Algorithms.Hadamard.MeasureLoop
 public import QuantumComputation.Algorithms.QFT.Operators

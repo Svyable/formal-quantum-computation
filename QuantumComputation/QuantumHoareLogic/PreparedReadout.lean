@@ -110,12 +110,11 @@ continuation with payoff exactly one half, for every input store. -/
 theorem wp_hadamard_target (res : Var) (j : Fin (2 ^ m)) (σ : Store Var) :
     ((wp (run hadamardUnitary res)
       (fun τ ↦ Observable.ofProp (τ res = (j.val : ℤ)))) σ).1.mat =
-      (1 / ((2 ^ m : ℕ) : ℂ)) • (1 : Matrix (Fin (2 ^ m)) (Fin (2 ^ m)) ℂ) := by
+      ((1 / (2 ^ m : ℝ) : ℝ) : ℂ) • (1 : Matrix (Fin (2 ^ m)) (Fin (2 ^ m)) ℂ) := by
   rw [wp_target]
   congr 1
   change (Complex.normSq (hadamardMatrix m j 0) : ℂ) = _
   rw [hadamardMatrix_apply_zero, map_div₀, map_one, Complex.normSq_ofReal,
-    Real.mul_self_sqrt (by positivity), Complex.ofReal_div, Complex.ofReal_one]
-  push_cast
+    Real.mul_self_sqrt (by positivity)]
 
 end PreparedReadout

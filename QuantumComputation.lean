@@ -53,6 +53,8 @@ public import QuantumComputation.Primitives.Phase
 public import QuantumComputation.QuantumHoareLogic.CQAssertion
 public import QuantumComputation.QuantumHoareLogic.CQState
 public import QuantumComputation.QuantumHoareLogic.CleanAncilla
+public import QuantumComputation.QuantumHoareLogic.ConfidenceRegion
+public import QuantumComputation.QuantumHoareLogic.ConfidenceRegion.Pauli
 public import QuantumComputation.QuantumHoareLogic.EffectEnvelope
 public import QuantumComputation.QuantumHoareLogic.EffectEnvelope.Converse
 public import QuantumComputation.QuantumHoareLogic.EffectEnvelope.Examples

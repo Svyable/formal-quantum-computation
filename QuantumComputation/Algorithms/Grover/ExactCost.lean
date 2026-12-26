@@ -381,8 +381,7 @@ theorem attemptLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
         ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ((M : ℝ≥0∞) + B) :=
       by
         gcongr
-        · exact h 0 hm
-        · exact hs
+        exact h 0 hm
     _ = _ := by
       rw [← add_mul, half_sum, one_mul]
 
@@ -394,7 +393,7 @@ theorem blockLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
   | succ l ih =>
     rw [blockLedger]
     have hy' (i : Fin d) : Y i ≤ ((l * M : ℕ) : ℝ≥0∞) + B :=
-      (hy i).trans (le_add_of_nonneg_left (zero_le : 0 ≤ _))
+      (hy i).trans (le_add_of_nonneg_left (by positivity))
     apply (attemptLedger_le S M hm Y _ _ hy' ih).trans
     rw [Nat.succ_mul]
     push_cast
@@ -432,7 +431,11 @@ theorem search_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
       Finset.sum_le_sum fun i _ => by
         gcongr
         exact loopLedger_budget rank B B 1 (by decide) i
-    _ = _ := by rw [← Finset.sum_mul, uniformWeight_sum d (by positivity), one_mul]
+    _ = _ := by
+      have hu : ∑ _i : Fin d, (d : ℝ≥0∞)⁻¹ = 1 := by
+        simpa only [ENNReal.coe_inv (by positivity : (d : ℝ≥0) ≠ 0), ENNReal.coe_natCast] using
+          uniformWeight_sum d (by positivity)
+      rw [← Finset.sum_mul, hu, one_mul]
 
 /-- The original finite-error controller's comparison cost has constant 480
 rather than its broader total-primitive budget's constant 2888. -/

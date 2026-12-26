@@ -41,3 +41,47 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/Algorithms/Grover/ExactCost.lean
           lake --wfail build QuantumComputation.Algorithms.Grover.ExactCost
+      - name: Verify public root and direct source
+        run: |
+          lake --wfail build QuantumComputation
+          lake env lean -DwarningAsError=true QuantumComputation/Algorithms/Grover/ExactCost.lean
+      - name: Named standard-only axiom audit
+        run: |
+          set -euo pipefail
+          a="$RUNNER_TEMP/ExactCostAudit.lean"
+          cat > "$a" <<'EOF'
+          module
+          import QuantumComputation.Algorithms.Grover.ExactCost
+          #print axioms MultiSearch.ExactCost.route_exact
+          #print axioms MultiSearch.ExactCost.readout_exact
+          #print axioms MultiSearch.ExactCost.measure_outcome_mat
+          #print axioms MultiSearch.ExactCost.trace_of_scalar_event
+          #print axioms MultiSearch.ExactCost.lottery_trace
+          #print axioms MultiSearch.ExactCost.choose_exact
+          #print axioms MultiSearch.ExactCost.measured_trace
+          #print axioms MultiSearch.ExactCost.draw_exact
+          #print axioms MultiSearch.ExactCost.verify_exact
+          #print axioms MultiSearch.ExactCost.attempt_exact
+          #print axioms MultiSearch.ExactCost.block_exact
+          #print axioms MultiSearch.ExactCost.loop_exact
+          #print axioms MultiSearch.ExactCost.search_exact
+          #print axioms MultiSearch.ExactCost.loopLedger_budget
+          #print axioms MultiSearch.ExactCost.search_query_budget
+          #print axioms MultiSearch.ExactCost.program_query_budget
+          #print axioms MultiSearch.ExactCost.optimum_one_block_cost
+          EOF
+          lake env lean -DwarningAsError=true "$a" | tee "$RUNNER_TEMP/audit.log"
+          python3 - "$RUNNER_TEMP/audit.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          names=set("route_exact readout_exact measure_outcome_mat trace_of_scalar_event lottery_trace choose_exact measured_trace draw_exact verify_exact attempt_exact block_exact loop_exact search_exact loopLedger_budget search_query_budget program_query_budget optimum_one_block_cost".split())
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'MultiSearch\.ExactCost\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'MultiSearch\.ExactCost\.([\w.]+)' does not depend on any axioms",data)]
+          assert len(rows)==len(names) and {n for n,_ in rows}==names,rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          print("Exact named standard-only axiom audits:",len(rows))
+          PY
+      - name: Independent kernel replay
+        run: lake env leanchecker --fresh QuantumComputation.Algorithms.Grover.ExactCost

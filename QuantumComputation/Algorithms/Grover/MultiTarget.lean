@@ -205,21 +205,31 @@ theorem born_singleton (i : Fin d) (t : ℕ) :
   have h := Grover.grover_success_matrix_entry i t
   rw [← circuit_singleton, conjTranspose_compProj_mul_apply] at h
   apply Complex.ofReal_injective
-  simpa [born, Complex.normSq_eq_conj_mul_self, starRingEnd_apply] using h
+  simpa only [born, Complex.normSq_eq_conj_mul_self, starRingEnd_apply] using h
 
 /-- If every index is marked, the actual circuit's Born law is uniform. -/
 theorem born_all_marked (t : ℕ) (i : Fin d) :
-    born Finset.univ t i = 1 / (d : ℝ) := by
+    born Finset.univ t i = 1 / ((2 ^ m : ℕ) : ℝ) := by
   have h := normalized (Finset.univ : Finset (Fin d)) t
   have he : (∑ j : Fin d, born Finset.univ t j) = ∑ _j : Fin d, born Finset.univ t i :=
     sum_congr rfl fun j _ => born_marked_eq _ _ (by simp) (by simp)
   rw [he, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at h
-  apply (eq_div_iff (by positivity : (d : ℝ) ≠ 0)).2
+  apply (eq_div_iff (by positivity : ((2 ^ m : ℕ) : ℝ) ≠ 0)).2
   rw [mul_comm]
   exact h
 
 /-- No conditioning claim is made on this empty event. -/
 theorem born_empty_marked (t : ℕ) : ∑ i ∈ (∅ : Finset (Fin d)), born ∅ t i = 0 := by simp
+
+/-- Nonempty marked sets can have zero success probability.
+With three marked indices out of four, one Grover iteration sends all
+marked amplitudes to zero. The positivity premise in born_uniform is real. -/
+theorem born_three_of_four_zero (S : Finset (Fin (2 ^ 2))) (hS : S.card = 3) :
+    ∑ i ∈ S, born (m := 2) S 1 i = 0 := by
+  simp only [born, column]
+  change success S 1 = 0
+  rw [total, hS]
+  norm_num [amps]
 
 end MultiSearch
 

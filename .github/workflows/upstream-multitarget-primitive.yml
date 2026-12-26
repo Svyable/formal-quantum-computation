@@ -62,12 +62,13 @@ jobs:
           #print axioms MultiSearch.born_singleton
           #print axioms MultiSearch.born_all_marked
           #print axioms MultiSearch.born_empty_marked
+          #print axioms MultiSearch.born_three_of_four_zero
           EOF
           lake env lean -DwarningAsError=true "$a" | tee "$RUNNER_TEMP/audit.log"
           python3 - "$RUNNER_TEMP/audit.log" <<'PY'
           import re,sys
           from pathlib import Path
-          names=set("amplitudes targetMass uniform column normalized born_marked_eq born_uniform mark_singleton circuit_singleton born_singleton born_all_marked born_empty_marked".split())
+          names=set("amplitudes targetMass uniform column normalized born_marked_eq born_uniform mark_singleton circuit_singleton born_singleton born_all_marked born_empty_marked born_three_of_four_zero".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'MultiSearch\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'MultiSearch\.([\w.]+)' does not depend on any axioms",data)]

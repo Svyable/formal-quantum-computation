@@ -212,9 +212,10 @@ theorem harmonic_tail_le (n k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Nat.add_succ, harmonic, Nat.cast_succ, add_mul, one_mul, ← add_assoc]
+    rw [Nat.add_succ, harmonic]
+    push_cast
+    rw [add_mul, one_mul, ← add_assoc]
     apply add_le_add ih
-    rw [Nat.cast_add, Nat.cast_one]
     apply (inv_le_inv₀ (by positivity) (by positivity)).2
     gcongr
     positivity
@@ -308,7 +309,10 @@ theorem loop_harmonic (rank : Fin d ≃ Fin d) (B L : ℕ) (hB : B < 8*2^L) (t :
               sum_le_sum fun a _ => hy a
             _ = (j : ℝ≥0∞)*(tariff r' 0 L j : ℝ≥0∞) :=
               marked_tariff_sum rank j (rank i).isLt.le r' L
-            _ ≤ _ := by rw [hcard]; gcongr; exact_mod_cast tariff_mono_k r' k L j
+            _ ≤ _ := by
+              rw [hcard]
+              gcongr
+              simpa only [C, ENNReal.coe_le_coe] using tariff_mono_k r' k L j
         change blockLedger S M Y N 8 ≤ (tariff r (k+1) L j : ℝ≥0∞)
         apply (block_average_le S M hm Y N C 8 hY hn).trans
         have hc : (8 : ℝ≥0)*meanNN M + tariff r' k L j = tariff r (k+1) L j := by
@@ -318,6 +322,7 @@ theorem loop_harmonic (rank : Fin d ≃ Fin d) (B L : ℕ) (hB : B < 8*2^L) (t :
           unfold tariff
           rw [← hcash, Nat.cast_succ]
           ring
+        change 8 * (meanNN M : ℝ≥0∞) + (tariff r' k L j : ℝ≥0∞) ≤ _
         exact_mod_cast hc.le
     next hf =>
       have h : (1 : ℝ≥0) ≤ tariff r k L (rank i).val := by
@@ -336,7 +341,7 @@ theorem tariff_mono_j (r k L : ℕ) : Monotone (tariff r k L) := by
 An explicit power of two witness L bounds the number of successive
 window doublings. No hypothetical early termination is introduced. -/
 theorem search_harmonic_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
-    (B L : ℕ) (hB : B < 8*2^L) (Δ : CQState (Store Unit) d) :
+    (B L : ℕ) (hB : B < 8 * 2^L) (Δ : CQState (Store Unit) d) :
     expectedCost (Control.queries m) (search rank B).code Δ ≤
       (Δ.trace : ℝ≥0∞) * (tariff B L L (d-1) : ℝ≥0∞) := by
   rw [search_exact rank hd B]
@@ -372,6 +377,7 @@ theorem program_harmonic_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
     apply Nat.ceil_le.mpr
     push_cast
     gcongr
+    simpa using hs
   have hL : limit m < 8*2^(m+6) := by
     rw [pow_add]
     norm_num
@@ -384,9 +390,25 @@ theorem program_harmonic_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
       (limit m : ℝ≥0)/4 + 6*(m+6)*(m+2) + 1 := by
     unfold tariff
     calc
-      _ ≤ (limit m : ℝ≥0)/4 + 6*(m+6) + 6*(m+6)*((m : ℝ≥0)+1) + 1 := by gcongr
+      _ ≤ (limit m : ℝ≥0)/4 + 6*(m+6) + 6*(m+6)*((m : ℝ≥0)+1) + 1 := by push_cast; gcongr
       _ = _ := by push_cast; ring
   exact_mod_cast h
+
+/-- Exhausting the unroll horizon still pays the terminal assignment. -/
+theorem zero_horizon_cost (rank : Fin d ≃ Fin d) (hd : 1 < d)
+    (r M : ℕ) (hm : 0 < M) (i : Fin d) (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (loop rank 0 r M hm i).code Δ = Δ.trace := by
+  rw [loop_exact rank hd 0 r M hm i Δ]
+  simp [loopLedger]
+
+/-- The harmonic tariff is exact at the true minimum for one funded
+unit-window block. This guards against accidentally deleting paid misses. -/
+theorem optimum_harmonic_one_sharp (rank : Fin d ≃ Fin d) (hd : 1 < d)
+    (L : ℕ) (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (loop rank 1 8 1 (by decide) (optimum rank)).code Δ =
+      (Δ.trace : ℝ≥0∞) * (tariff 8 1 L 0 : ℝ≥0∞) := by
+  rw [optimum_one_block_cost rank hd Δ]
+  norm_num [tariff, harmonic]
 
 end MultiSearch.HarmonicCost
 end

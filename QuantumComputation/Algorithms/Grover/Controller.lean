@@ -42,7 +42,9 @@ def value (a : Fin D) (c : Code D) (σ : Store Unit) :=
 
 /-- A lossless program with a cost certificate and input-independent error. -/
 structure Pack (a : Fin D) (b : ℕ) where
+  /-- The compiled continuation, including its final register write. -/
   code : Code D
+  /-- Probability of an incorrect answer on any normalized input. -/
   err : ℝ
   loss : Lossless code
   cost : CostBound (model D) code b

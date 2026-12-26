@@ -1,4 +1,4 @@
-name: Upstream candidate: program menu kernel
+name: Upstream program menu kernel
 on:
   push:
     branches: [audit/upstream-program-menu-coverage]

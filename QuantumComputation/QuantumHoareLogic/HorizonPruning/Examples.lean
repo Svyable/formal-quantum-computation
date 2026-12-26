@@ -62,13 +62,14 @@ noncomputable def lossProgram (r : unitInterval) : QProg Unit 1 :=
 Both original and retained programs perform the same store update. -/
 theorem loss_wp (r : unitInterval) (Θ : CQAssertion (Store Unit) 1) (σ : Store Unit) :
     (wp (lossProgram r) Θ σ).1 = survive r • (wp resetStore Θ σ).1 := by
-  apply HermitianMat.ext
   rw [lossProgram, resetStore, wp_qMeasure, wp_assign]
-  simp only [CQAssertion.qMeasure, CQAssertion.subst_apply, HermitianMat.mat_smul]
-  with_unfolding_all
-    rw [CQAssertion.sum_apply, Observable.sum_coe, Fin.sum_univ_one,
-      CQAssertion.conj_apply, Observable.conj_coe, HermitianMat.conj_apply_mat,
-      Matrix.conjTranspose_conjTranspose]
+  change (∑ o : Fin 1, HermitianMat.conj ((lossMeasurement r).1 o)ᴴ
+      (Θ (σ.subst () (fun _ ↦ o.val))).1) =
+      survive r • (Θ (σ.subst () (fun _ ↦ 0))).1
+  rw [Fin.sum_univ_one]
+  apply HermitianMat.ext
+  rw [HermitianMat.conj_apply_mat, Matrix.conjTranspose_conjTranspose,
+    HermitianMat.mat_smul]
   change ((lossMeasurement r).1 0)ᴴ * (Θ (σ.subst () (fun _ ↦ 0))).1.mat *
       (lossMeasurement r).1 0 = survive r • (Θ (σ.subst () (fun _ ↦ 0))).1.mat
   ext i j

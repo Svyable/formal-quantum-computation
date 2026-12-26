@@ -48,7 +48,7 @@ noncomputable def scaleState (q : ℝ≥0) (hq : q ≤ 1) (Δ : CQState State d)
   refine ⟨scaled, ⟨q * Δ.trace, ?_, ?_⟩⟩
   · simpa only [ht] using Δ.hasSum_trace.mul_left q
   · calc
-      q * Δ.trace ≤ 1 * Δ.trace := mul_le_mul_of_nonneg_right hq (zero_le _)
+      q * Δ.trace ≤ 1 * Δ.trace := mul_le_mul_of_nonneg_right hq zero_le
       _ ≤ 1 := by simpa using Δ.trace_le_one
 
 theorem scaleState_apply (q : ℝ≥0) (hq : q ≤ 1) (Δ : CQState State d) (σ : State) :
@@ -89,8 +89,9 @@ theorem weightedState_trace_sum (v : ν → ℝ) (hv : v ∈ weights ν)
     (inputs : ν → CQState State d) (hn : ∀ j, (inputs j).trace = 1) :
     ∑ j, (weightedState v hv inputs j).trace = 1 := by
   simp only [weightedState, scaleState_trace, hn, mul_one]
-  apply Subtype.ext
-  simpa [nnWeight] using hv.2
+  apply NNReal.coe_injective
+  rw [NNReal.coe_sum, NNReal.coe_one]
+  exact hv.2
 
 /-- The actual normalized state produced by drawing a finite input
 preparation according to a probability prior and forgetting its label.
@@ -111,7 +112,9 @@ theorem mixInputs_expect (v : ν → ℝ) (hv : v ∈ weights ν)
     (Θ : CQAssertion State d) :
     expect (mixInputs v hv inputs hn) Θ = ∑ j, v j * expect (inputs j) Θ := by
   rw [mixInputs, expect_state_sum]
-  simp [weightedState, scaleState_expect, nnWeight]
+  apply Finset.sum_congr rfl
+  intro j _
+  exact scaleState_expect (nnWeight v hv j) (nnWeight_le_one v hv j) (inputs j) Θ
 
 end Mixtures
 
@@ -127,7 +130,7 @@ noncomputable def inputLoss (Δ : CQState (Store Var) d) (i : κ) : ℝ :=
   expect Δ (sequenceWP (ss.map Stage.original) Θ) -
     expect Δ (sequenceWP (paths i).programs Θ)
 
-omit [Nonempty κ] in
+omit [Fintype κ] [Nonempty κ] in
 theorem inputLoss_mixed {ν : Type*} [Fintype ν] (v : ν → ℝ) (hv : v ∈ weights ν)
     (inputs : ν → CQState (Store Var) d) (hn : ∀ j, (inputs j).trace = 1) (i : κ) :
     inputLoss paths Θ (mixInputs v hv inputs hn) i =
@@ -136,10 +139,11 @@ theorem inputLoss_mixed {ν : Type*} [Fintype ν] (v : ν → ℝ) (hv : v ∈ w
 
 /-- Finite test feasibility is a direct consumer of the existing
 correlated path minimax theorem, because the prior is a real CQ state. -/
-theorem finite_cover {ν : Type*} [Fintype ν] [Nonempty ν]
+theorem finite_cover {ν : Type*} [Finite ν] [Nonempty ν]
     (inputs : ν → CQState (Store Var) d) (hn : ∀ j, (inputs j).trace = 1) (δ : ℝ)
     (h : ∀ Δ : CQState (Store Var) d, Δ.trace = 1 → ∃ i, inputLoss paths Θ Δ i ≤ δ) :
     ∃ w : κ → ℝ, w ∈ weights κ ∧ ∀ j, ∑ i, w i * inputLoss paths Θ (inputs j) i ≤ δ := by
+  let _ : Fintype ν := Fintype.ofFinite ν
   apply (correlated_feasible_iff paths inputs Θ δ).2
   intro v hv
   obtain ⟨i, hi⟩ := h (mixInputs v hv inputs hn) (mixInputs_trace v hv inputs hn)
@@ -162,7 +166,7 @@ theorem global_weighted_cover (δ : ℝ)
     exact isClosed_le (by fun_prop) continuous_const
   have hf (u : Finset Norm) : (weights κ ∩ ⋂ j ∈ u, C j).Nonempty := by
     by_cases hu : u.Nonempty
-    · letI : Nonempty (↥u) := ⟨⟨hu.choose, hu.choose_spec⟩⟩
+    · let _ : Nonempty (↥u) := ⟨⟨hu.choose, hu.choose_spec⟩⟩
       let inputs (j : ↥u) : CQState (Store Var) d := j.1.1
       have hn (j : ↥u) : (inputs j).trace = 1 := j.1.2
       obtain ⟨w, hw, hall⟩ := finite_cover paths Θ inputs hn δ h
@@ -218,10 +222,12 @@ theorem global_witness_iff (δ : ℝ) :
 
 /-- The same global certificate provides a sharp trace-normalized
 loss bound on even subnormalized actual CQ inputs. -/
-theorem global_subnormalized (δ : ℝ)
+omit [Fintype κ] in
+theorem global_subnormalized [Finite κ] (δ : ℝ)
     (h : ∀ Δ : CQState (Store Var) d, Δ.trace = 1 → ∃ i, inputLoss paths Θ Δ i ≤ δ)
     (Δ : CQState (Store Var) d) :
     ∃ i, inputLoss paths Θ Δ i ≤ δ * (Δ.trace : ℝ) := by
+  let _ : Fintype κ := Fintype.ofFinite κ
   obtain ⟨w, hw, hdom⟩ := global_storewise_complete paths Θ δ h
   have hh := common_loss (fun i ↦ sequenceWP (paths i).programs Θ)
     (sequenceWP (ss.map Stage.original) Θ) w hw.1 hw.2 δ hdom Δ

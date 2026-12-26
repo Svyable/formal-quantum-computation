@@ -1,0 +1,77 @@
+name: Minimum finding verification 4a67aa2b
+on:
+  push:
+    branches: [ci/minimum-4a67aa2b]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: 4a67aa2b3a7f676533890443a07472340243911f
+          persist-credentials: false
+      - name: Verify checked out commit
+        run: test "$(git rev-parse HEAD)" = "4a67aa2b3a7f676533890443a07472340243911f"
+      - name: Check all files are imported
+        run: scripts/check_all_imported.sh
+
+      # Install elan, clone the dependencies and fetch the Mathlib cache, so
+      # the build cache below can be restored into the package checkouts.
+      - name: Fetch dependencies and the Mathlib cache
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          use-mathlib-cache: true
+          use-github-cache: false
+          build: false
+          test: false
+          lint: false
+
+      # Cache only build outputs that `lake exe cache get` does not provide:
+      # this repository's and physlib's (~100 MB). Caching the whole `.lake`
+      # (6-7 GB, mostly Mathlib) made the cache restore and save the slowest
+      # steps of the job.
+      - name: Restore build cache
+        id: cache-restore
+        # Same pin as lean-action.
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            .lake/build
+            .lake/packages/physlib/.lake/build
+          key: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          use-mathlib-cache: true
+          use-github-cache: false
+          build-args: '--wfail'
+
+      - name: Audit axioms and replay the five modules
+        run: |
+          set -euo pipefail
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' QuantumComputation/Algorithms/Grover/{RankSearch,MultiTarget,AdaptiveSearch,Controller,Stopping}.lean; then exit 1; fi
+          cat >/tmp/Audit.lean <<'LEAN'
+          import QuantumComputation.Algorithms.Grover.Stopping
+          #print axioms MultiSearch.uniform
+          #print axioms MultiSearch.selected
+          #print axioms MultiSearch.blockUniform
+          #print axioms MultiSearch.blindCost
+          #print axioms MultiSearch.expectedQueries
+          #print axioms MultiSearch.Control.draw_wp
+          #print axioms MultiSearch.Control.loop_bound
+          #print axioms MultiSearch.Control.anytime
+          #print axioms MultiSearch.Control.termination
+          #print axioms MultiSearch.Control.success_probability
+          #print axioms MultiSearch.Control.expected_cost
+          #print axioms MultiSearch.Control.expected_queries
+          #print axioms MultiSearch.Control.queries_mark
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/Audit.lean | tee /tmp/axioms
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/axioms)" = 13
+          export LEAN_NUM_THREADS=1
+          for module in RankSearch MultiTarget AdaptiveSearch Controller Stopping; do
+            lake env leanchecker --verbose "QuantumComputation.Algorithms.Grover.$module"
+          done

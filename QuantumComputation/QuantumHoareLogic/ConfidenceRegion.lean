@@ -46,12 +46,9 @@ theorem normalized_cap_iff (B : HermitianMat (Fin d) ℂ) (t : ℝ) :
     rw [HermitianMat.inner_smul_left, HermitianMat.one_inner, htrace, mul_one] at hh
     exact hh
 
-private theorem univ_ne (hd : 0 < d) : (Finset.univ : Finset (Fin d)).Nonempty :=
-  ⟨⟨0, hd⟩, Finset.mem_univ _⟩
-
 /-- The largest actual Hermitian eigenvalue; dimension zero is excluded. -/
 noncomputable def spectralMax (hd : 0 < d) (B : HermitianMat (Fin d) ℂ) : ℝ :=
-  Finset.univ.sup' (univ_ne hd) B.H.eigenvalues
+  Finset.univ.sup' (⟨⟨0, hd⟩, Finset.mem_univ _⟩) B.H.eigenvalues
 
 theorem spectralMax_le_iff (hd : 0 < d) (B : HermitianMat (Fin d) ℂ) (t : ℝ) :
     spectralMax hd B ≤ t ↔ B ≤ t • (1 : HermitianMat (Fin d) ℂ) := by
@@ -93,9 +90,9 @@ theorem spectral_attained (hd : 0 < d) (B : HermitianMat (Fin d) ℂ) :
 
 variable {ι : Type*} [Fintype ι] [Nonempty ι]
 
+omit [Nonempty ι] in
 /-- Weighted effects are not required to sum to a measurement, nor to
 commute. These are linear witnesses on the state feasibility set. -/
-omit [Nonempty ι] in
 theorem weighted_expectation (A : ι → Observable (Fin d)) (w : ι → ℝ)
     (ρ : 𝒟 (Fin d)) :
     ⟪mixture A w, ρ.1⟫_ℝ = ∑ i, w i * score ρ (A i) := by

@@ -39,18 +39,30 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/ConfidenceRegion.lean QuantumComputation/QuantumHoareLogic/EffectEnvelope/Converse.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/ConfidenceRegion.lean QuantumComputation/QuantumHoareLogic/EffectEnvelope/Converse.lean QuantumComputation/QuantumHoareLogic/ConfidenceRegion/Pauli.lean
       - name: Core source build
         run: lake --wfail build QuantumComputation.QuantumHoareLogic.ConfidenceRegion
+      - name: Actual Pauli confidence tests
+        run: lake --wfail build QuantumComputation.QuantumHoareLogic.ConfidenceRegion.Pauli
       - name: Direct warning-fatal source and named audit
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/EffectEnvelope/Converse.lean
           lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/ConfidenceRegion.lean
+          lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/ConfidenceRegion/Pauli.lean
           audit="$RUNNER_TEMP/ConfidenceAudit.lean"
           cat > "$audit" <<'EOF'
           module
           import QuantumComputation.QuantumHoareLogic.ConfidenceRegion
+          import QuantumComputation.QuantumHoareLogic.ConfidenceRegion.Pauli
+          #print axioms ConfidenceRegion.Pauli.pauli_zero_mat
+          #print axioms ConfidenceRegion.Pauli.pair_score_sum
+          #print axioms ConfidenceRegion.Pauli.pauli_coordinates
+          #print axioms ConfidenceRegion.Pauli.pure_sphere
+          #print axioms ConfidenceRegion.Pauli.mixed_half_feasible
+          #print axioms ConfidenceRegion.Pauli.mixed_half_dual
+          #print axioms ConfidenceRegion.Pauli.pure_half_infeasible
+          #print axioms ConfidenceRegion.Pauli.pure_pauli_test
           #print axioms ConfidenceRegion.normalized_cap_iff
           #print axioms ConfidenceRegion.spectralMax_le_iff
           #print axioms ConfidenceRegion.spectral_upper
@@ -62,7 +74,7 @@ jobs:
           python3 - "$RUNNER_TEMP/confidence-audit.log" <<'PY'
           import re,sys
           from pathlib import Path
-          expected=set("normalized_cap_iff spectralMax_le_iff spectral_upper spectral_attained weighted_expectation threshold_feasible_iff".split())
+          expected=set("normalized_cap_iff spectralMax_le_iff spectral_upper spectral_attained weighted_expectation threshold_feasible_iff Pauli.pauli_zero_mat Pauli.pair_score_sum Pauli.pauli_coordinates Pauli.pure_sphere Pauli.mixed_half_feasible Pauli.mixed_half_dual Pauli.pure_half_infeasible Pauli.pure_pauli_test".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'ConfidenceRegion\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'ConfidenceRegion\.([\w.]+)' does not depend on any axioms",data)]
@@ -72,4 +84,6 @@ jobs:
           print("Exact named standard-only axiom audits:",len(rows))
           PY
       - name: Independent module replay
-        run: lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.ConfidenceRegion
+        run: |
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.ConfidenceRegion
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.ConfidenceRegion.Pauli

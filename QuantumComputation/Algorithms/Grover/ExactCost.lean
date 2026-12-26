@@ -183,10 +183,10 @@ theorem draw_exact (S : Finset (Fin d)) (hd : 1 < d) (t : ℕ)
       measured_trace S t i Δ
   rw [draw, expectedCost_qSeq, expectedCost_qSeq, expectedCost_qSet,
     Semantic.counted_gates S hd, readout_exact _ _ K c hc]
-  change (Δ.trace : ℝ≥0∞) * 0 +
-    ((((interp (.qSet : Code d)).toStateFun Δ).trace : ℝ≥0∞) * t +
-      ((E.trace : ℝ≥0∞) * 0 + ∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i)) = _
-  simp only [mul_zero, zero_add, Lossless.qSet.trace_eq]
+  suffices hmain : (Δ.trace : ℝ≥0∞) * t +
+      (∑ i, ((F.restrict (outcome i)).trace : ℝ≥0∞) * c i) =
+      (Δ.trace : ℝ≥0∞) * (t + ∑ i, (bornWeight S t i : ℝ≥0∞) * c i) by
+    simpa [Control.queries, E, F] using hmain
   simp only [he, ENNReal.coe_mul, mul_add, Finset.mul_sum]
   congr 1
   apply Finset.sum_congr rfl

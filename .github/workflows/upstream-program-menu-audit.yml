@@ -40,13 +40,15 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git hash-object QuantumComputation.lean)" = a3c58f582cc32b54970ce0708744eff964937cc4
-          test "$(git hash-object QuantumComputation/QuantumHoareLogic/ProgramMenu.lean)" = 3f94906b933df773d7d2c53f3931ee422e2fc494
-          test "$(git hash-object QuantumComputation/QuantumHoareLogic/ProgramMenu/Examples.lean)" = 05028003c296888f407ffbab574d0103ebfb9fd8
+          test "$(git hash-object QuantumComputation/QuantumHoareLogic/ProgramMenu.lean)" = 3f41d2d163ac23c888b0002fb5f8996f482a89b3
+          test "$(git hash-object QuantumComputation/QuantumHoareLogic/ProgramMenu/Examples.lean)" = e2bfa7199924f1b096b237a51bb33368c9d0025c
           ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/ProgramMenu.lean QuantumComputation/QuantumHoareLogic/ProgramMenu/Examples.lean
       - name: Core source build
         run: lake --wfail build QuantumComputation.QuantumHoareLogic.ProgramMenu
       - name: Actual binary reset clients
         run: lake --wfail build QuantumComputation.QuantumHoareLogic.ProgramMenu.Examples
+      - name: Public import build
+        run: lake --wfail build QuantumComputation
       - name: Direct warning-fatal source and named audit
         run: |
           set -euo pipefail

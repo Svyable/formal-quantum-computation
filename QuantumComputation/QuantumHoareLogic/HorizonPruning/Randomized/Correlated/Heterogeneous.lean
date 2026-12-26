@@ -135,16 +135,18 @@ def PathMenu : List (PackedStage Var d) → Type
   | [] => Unit
   | p :: ps => p.Menu × PathMenu ps
 
-noncomputable def pathFintype : (ps : List (PackedStage Var d)) → Fintype (PathMenu ps)
+/-- Native finite enumeration of the complete Cartesian menu. -/
+@[instance_reducible] noncomputable def pathFintype : (ps : List (PackedStage Var d)) → Fintype (PathMenu ps)
   | [] => inferInstanceAs (Fintype Unit)
   | p :: ps =>
     letI := pathFintype ps
     inferInstanceAs (Fintype (p.Menu × PathMenu ps))
 
-def pathNonempty : (ps : List (PackedStage Var d)) → Nonempty (PathMenu ps)
+/-- A product of nonempty stage menus is nonempty. -/
+theorem pathNonempty : (ps : List (PackedStage Var d)) → Nonempty (PathMenu ps)
   | [] => inferInstanceAs (Nonempty Unit)
   | p :: ps =>
-    letI := pathNonempty ps
+    let _ := pathNonempty ps
     inferInstanceAs (Nonempty (p.Menu × PathMenu ps))
 
 attribute [instance] pathFintype pathNonempty

@@ -220,9 +220,9 @@ theorem global_witness_iff (δ : ℝ) :
     rw [hi, hΔ, NNReal.coe_one, mul_one] at hh
     exact ⟨i, by unfold inputLoss; linarith only [hh]⟩
 
+omit [Fintype κ] in
 /-- The same global certificate provides a sharp trace-normalized
 loss bound on even subnormalized actual CQ inputs. -/
-omit [Fintype κ] in
 theorem global_subnormalized [Finite κ] (δ : ℝ)
     (h : ∀ Δ : CQState (Store Var) d, Δ.trace = 1 → ∃ i, inputLoss paths Θ Δ i ≤ δ)
     (Δ : CQState (Store Var) d) :

@@ -84,7 +84,7 @@ theorem independent_upper (p q : Fin 2 → ℝ) (hp : p ∈ weights (Fin 2))
 
 /-- The independent fair product attains the one-eighth bound at both tests. -/
 theorem fair_product (j : Fin 2) :
-    lawScore (fun u : Fin 2 × Fin 2 ↦ (1/2 : ℝ) * (1/2 : ℝ)) j = 1/8 := by
+    lawScore (fun _ : Fin 2 × Fin 2 ↦ (1/2 : ℝ) * (1/2 : ℝ)) j = 1/8 := by
   have h := product_score (fun _ : Fin 2 ↦ (1/2 : ℝ))
     (fun _ : Fin 2 ↦ (1/2 : ℝ)) j
   norm_num at h ⊢

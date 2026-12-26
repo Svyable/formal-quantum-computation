@@ -398,6 +398,7 @@ theorem blockLedger_le (S : Finset (Fin d)) (M : ℕ) (hm : 0 < M)
     rw [Nat.succ_mul]
     push_cast
     ring_nf
+    exact le_rfl
 
 /-- The actual reserve pays for every executed attempt and final write,
 without any unobservable early termination at the true minimum. -/
@@ -432,7 +433,7 @@ theorem search_query_budget (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
         gcongr
         exact loopLedger_budget rank B B 1 (by decide) i
     _ = _ := by
-      have hu : ∑ _i : Fin d, (d : ℝ≥0∞)⁻¹ = 1 := by
+      have hu : ∑ _i : Fin d, ((↑(2 ^ m : ℕ) : ℝ≥0∞)⁻¹) = 1 := by
         simpa only [ENNReal.coe_inv (by positivity : (d : ℝ≥0) ≠ 0), ENNReal.coe_natCast] using
           uniformWeight_sum d (by positivity)
       rw [← Finset.sum_mul, hu, one_mul]

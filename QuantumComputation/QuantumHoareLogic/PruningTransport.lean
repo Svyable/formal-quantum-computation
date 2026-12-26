@@ -44,7 +44,7 @@ omit [Nonempty ι] in
 /-- Storewise matrix dominance implies weighted aggregate expectation dominance,
 without assuming finite classical state space. -/
 theorem weighted_loss (A : ι → CQAssertion State d) (E : CQAssertion State d)
-    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i,w i = 1)
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
     (δ : ℝ) (hdom : StorewiseWitness A E w δ) (Δ : CQState State d) :
     expect Δ E ≤ (∑ i, w i * expect Δ (A i)) + δ * (Δ.trace : ℝ) := by
   let f : State → ℝ := fun σ ↦ ∑ i, w i * ⟪(A i σ).1, (Δ σ).1⟫_ℝ
@@ -81,7 +81,7 @@ theorem weighted_loss (A : ι → CQAssertion State d) (E : CQAssertion State d)
 /-- The same certificate bounds the best *single* common action, not a
 statewise maximization with additional information. -/
 theorem common_loss (A : ι → CQAssertion State d) (E : CQAssertion State d)
-    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i,w i = 1)
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
     (δ : ℝ) (hdom : StorewiseWitness A E w δ) (Δ : CQState State d) :
     expect Δ E ≤ commonBest A Δ + δ * (Δ.trace : ℝ) := by
   have hs : ∑ i, w i * expect Δ (A i) ≤ commonBest A Δ := by
@@ -115,14 +115,14 @@ theorem expect_pointState (σ : State) (ρ : 𝒟 (Fin d)) (E : CQAssertion Stat
   · intro τ hτ
     simp [pointState, hτ]
 
-variable {Var : Type*} [DecidableEq Var]
+variable {Var : Type} [DecidableEq Var]
 
 omit [Nonempty ι] in
 /-- Exact pullback expectation bound: the tolerance is charged only to
 the trace of the actual output of the prefix program. -/
 theorem wp_weighted_loss_output (p : QProg Var d)
     (A : ι → CQAssertion (Store Var) d) (E : CQAssertion (Store Var) d)
-    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i,w i = 1)
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
     (δ : ℝ) (hdom : StorewiseWitness A E w δ) (Δ : CQState (Store Var) d) :
     expect Δ (wp p E) ≤ (∑ i, w i * expect Δ (wp p (A i))) +
       δ * ((interp p).toStateFun Δ).trace := by
@@ -132,7 +132,7 @@ omit [Nonempty ι] in
 /-- A trace-nonincreasing prefix preserves the original tolerable common-weight loss. -/
 theorem wp_weighted_loss_input (p : QProg Var d)
     (A : ι → CQAssertion (Store Var) d) (E : CQAssertion (Store Var) d)
-    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i,w i = 1)
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
     (δ : ℝ) (hδ : 0 ≤ δ) (hdom : StorewiseWitness A E w δ) (Δ : CQState (Store Var) d) :
     expect Δ (wp p E) ≤ (∑ i, w i * expect Δ (wp p (A i))) + δ * (Δ.trace : ℝ) := by
   have ht : (((interp p).toStateFun Δ).trace : ℝ) ≤ Δ.trace :=
@@ -147,7 +147,7 @@ certificate. Test every normalized density matrix in a single input store,
 then invoke the already-certified PSD self-duality test. -/
 theorem wp_preserves_witness (p : QProg Var d)
     (A : ι → CQAssertion (Store Var) d) (E : CQAssertion (Store Var) d)
-    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i,w i = 1)
+    (w : ι → ℝ) (hw : ∀ i, 0 ≤ w i) (hsum : ∑ i, w i = 1)
     (δ : ℝ) (hδ : 0 ≤ δ) (hdom : StorewiseWitness A E w δ) :
     StorewiseWitness (fun i ↦ wp p (A i)) (wp p E) w δ := by
   intro σ
@@ -168,7 +168,7 @@ theorem wp_preserves_witness (p : QProg Var d)
 recorded store and on the specified input ensemble, but not on an unobserved
 decomposition within a store. -/
 theorem observable_store_loss (A : ι → CQAssertion State d) (E : CQAssertion State d)
-    (w : State → ι → ℝ) (hw : ∀ σ i, 0 ≤ w σ i) (hsum : ∀ σ, ∑ i,w σ i = 1)
+    (w : State → ι → ℝ) (hw : ∀ σ i, 0 ≤ w σ i) (hsum : ∀ σ, ∑ i, w σ i = 1)
     (δ : ℝ) (hdom : ∀ σ, (E σ).1 ≤ mixture (fun i ↦ A i σ) (w σ) + δ • 1)
     (Δ : CQState State d) :
     ∃ a : State → ι, expect Δ E ≤ expect Δ (fun σ ↦ A (a σ) σ) + δ * (Δ.trace : ℝ) := by

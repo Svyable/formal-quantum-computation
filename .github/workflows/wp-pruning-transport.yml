@@ -39,17 +39,31 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/PruningTransport.lean
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/PruningTransport.lean QuantumComputation/QuantumHoareLogic/PruningTransport/Examples.lean
       - name: Core source build
         run: lake --wfail build QuantumComputation.QuantumHoareLogic.PruningTransport
+      - name: Actual store and phase examples
+        run: lake --wfail build QuantumComputation.QuantumHoareLogic.PruningTransport.Examples
       - name: Direct warning-fatal source and named audit
         run: |
           set -euo pipefail
           lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/PruningTransport.lean
+          lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/PruningTransport/Examples.lean
           audit="$RUNNER_TEMP/ConfidenceAudit.lean"
           cat > "$audit" <<'EOF'
           module
           import QuantumComputation.QuantumHoareLogic.PruningTransport
+          import QuantumComputation.QuantumHoareLogic.PruningTransport.Examples
+          #print axioms PruningTransport.Examples.branchAt_trace
+          #print axioms PruningTransport.Examples.twoStores_trace
+          #print axioms PruningTransport.Examples.branchAt_score
+          #print axioms PruningTransport.Examples.hidden_store_value
+          #print axioms PruningTransport.Examples.store_dependent_witness
+          #print axioms PruningTransport.Examples.observed_store_value
+          #print axioms PruningTransport.Examples.retained_trace
+          #print axioms PruningTransport.Examples.sharp_output_charge
+          #print axioms PruningTransport.Examples.diagonal_phase_unchanged
+          #print axioms PruningTransport.Examples.phase_postcondition_falsifier
           #print axioms PruningTransport.expect_le_commonBest
           #print axioms PruningTransport.weighted_loss
           #print axioms PruningTransport.common_loss
@@ -64,7 +78,7 @@ jobs:
           python3 - "$RUNNER_TEMP/confidence-audit.log" <<'PY'
           import re,sys
           from pathlib import Path
-          expected=set("expect_le_commonBest weighted_loss common_loss trace_pointState expect_pointState wp_weighted_loss_output wp_weighted_loss_input wp_preserves_witness observable_store_loss".split())
+          expected=set("expect_le_commonBest weighted_loss common_loss trace_pointState expect_pointState wp_weighted_loss_output wp_weighted_loss_input wp_preserves_witness observable_store_loss Examples.branchAt_trace Examples.twoStores_trace Examples.branchAt_score Examples.hidden_store_value Examples.store_dependent_witness Examples.observed_store_value Examples.retained_trace Examples.sharp_output_charge Examples.diagonal_phase_unchanged Examples.phase_postcondition_falsifier".split())
           data=Path(sys.argv[1]).read_text()
           rows=re.findall(r"'PruningTransport\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
           rows += [(n,"") for n in re.findall(r"'PruningTransport\.([\w.]+)' does not depend on any axioms",data)]
@@ -76,3 +90,4 @@ jobs:
       - name: Independent module replay
         run: |
           lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.PruningTransport
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.PruningTransport.Examples

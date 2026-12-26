@@ -113,7 +113,7 @@ theorem meanNN_eq (M : ℕ) (hm : 0 < M) :
     rw [mul_comm]
     exact twice_sum_times M
   rw [h]
-  field_simp <;> ring
+  field_simp; ring
 
 private theorem meanNN_coe (M : ℕ) (hm : 0 < M) :
     (meanNN M : ℝ≥0∞) = ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) +

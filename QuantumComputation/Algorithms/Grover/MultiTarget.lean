@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 @[expose] public section
 
 /-!
-# Count - aware threshold search
+# Count-aware threshold search
 
 A phase query marks all candidates strictly better than the incumbent.
 The iteration count uses the number of marked items. The final candidate check
@@ -320,7 +320,7 @@ theorem after_eq (rank : Fin d ≃ Fin d) {j : ℕ} (hj : j ≤ d) (hp : 0 < j) 
     refine sum_congr rfl fun i hi => ?_
     rw [ite_eq_left hi, heq i hi]
 
-/-- Finite - horizon expected number of oracle calls evaluated from the circuit outcomes. -/
+/-- Finite-horizon expected number of oracle calls evaluated from the circuit outcomes. -/
 def queries (rank : Fin d ≃ Fin d) : ℕ → ℕ → ℝ
   | 0, _ => 0
   | _ + 1, 0 => 0
@@ -339,7 +339,7 @@ theorem recurrence (rank : Fin d ≃ Fin d) (t : ℕ) :
         fun i hi => ih i ((mem_range.mp hi).trans hk))]
     push_cast; ring
 
-/-- Expected queries to first reach rank zero for the count - aware schedule.
+/-- Expected queries to first reach rank zero for the count-aware schedule.
 The initial incumbent is uniform. This is a hitting cost, not a stopping test. -/
 theorem circuitCost (rank : Fin d ≃ Fin d) :
     let costs := Set.range fun t : ℕ => (∑ j ∈ range d, queries rank (t + 1) j) / (d : ℕ)

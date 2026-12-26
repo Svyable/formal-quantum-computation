@@ -93,7 +93,8 @@ theorem exitLoop_cost (Δ : CQState (Store Unit) 1) :
       rw [he, CQState.restrict_false]
     rw [hz]
     simp [CQState.assign]
-  have ht : (activeIter guard (.assign () (fun _ ↦ 0)) 1 Δ).trace = 0 := by rw [hactive, CQState.trace_zero]
+  have ht : (activeIter guard (.assign () (fun _ ↦ 0)) 1 Δ).trace = 0 := by
+    rw [hactive, CQState.trace_zero]
   unfold exitLoop
   rw [expectedCost_qWhile_eq_mul (cost := 1) (fun state ↦ by simp [model]) Δ,
     mul_one, expectedIterations_eq_sum ht]
@@ -105,14 +106,20 @@ noncomputable def half : unitInterval := ⟨1 / 2, by norm_num⟩
 
 theorem inputTrace_le : (pointInput 0 quarter).trace + (pointInput 1 half).trace ≤ 1 := by
   rw [trace_pointInput, trace_pointInput]
-  norm_num [quarter, half, unitInterval.toNNReal]
+  change (1 / 4 : ℝ) + 1 / 2 ≤ 1
+  norm_num
 
 /-- Only the active half-mass branch executes the assignment. -/
 theorem mixed_exitLoop_cost :
     expectedCost model exitLoop ((pointInput 0 quarter).add (pointInput 1 half) inputTrace_le) =
       (1 / 2 : ℝ≥0∞) := by
   rw [expectedCost_add_state, exitLoop_cost, exitLoop_cost, restrict_pointInput, restrict_pointInput]
-  norm_num [guard, half, unitInterval.toNNReal]
+  norm_num [guard]
+  have h : unitInterval.toNNReal half = (2 : ℝ≥0)⁻¹ := by
+    ext
+    norm_num [half, unitInterval.toNNReal]
+  rw [h, ENNReal.coe_inv]
+  norm_num
 
 /-- Identity-unitary loop: semantically it preserves the state at every
 iteration, but the cost model charges one per execution. -/
@@ -135,7 +142,10 @@ theorem infiniteLoop_cost_of_trace_pos (Δ : CQState (Store Unit) 1) (hΔ : 0 < 
 theorem mixed_infiniteLoop_cost :
     expectedCost model infiniteLoop ((pointInput 0 quarter).add (pointInput 1 half) inputTrace_le) = ⊤ := by
   rw [expectedCost_add_state, infiniteLoop_cost_of_trace_pos (pointInput 1 half)
-    (by rw [trace_pointInput]; norm_num [half, unitInterval.toNNReal])]
+    (by
+      rw [trace_pointInput]
+      change (0 : ℝ) < 1 / 2
+      norm_num)]
   simp
 
 /-- No probability mass means zero cost even for the divergent loop. -/

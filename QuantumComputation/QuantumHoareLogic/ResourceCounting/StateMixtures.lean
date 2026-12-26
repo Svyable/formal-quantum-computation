@@ -138,7 +138,7 @@ theorem expectedCost_add_state (model : CostModel d) (program : QProg Var d)
     expectedCost model program (Δ₁.add Δ₂ h_trace) =
       expectedCost model program Δ₁ + expectedCost model program Δ₂ := by
   simpa using expectedCost_eq_weighted_add_of_expect_eq model program 1 1
-    (Δ₁.add Δ₂ h_trace) Δ₁ Δ₂ (fun θ ↦ by simpa using expect_state_add Δ₁ Δ₂ h_trace θ)
+    (Δ₁.add Δ₂ h_trace) Δ₁ Δ₂ (fun θ ↦ by simp)
 
 /-- A valid input state obtained by pointwise rescaling another input state
 rescales the cost by the same coefficient. In particular zero scaling is

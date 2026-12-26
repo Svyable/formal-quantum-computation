@@ -116,5 +116,6 @@ theorem wp_hadamard_target (res : Var) (j : Fin (2 ^ m)) (σ : Store Var) :
   change (Complex.normSq (hadamardMatrix m j 0) : ℂ) = _
   rw [hadamardMatrix_apply_zero, map_div₀, map_one, Complex.normSq_ofReal,
     Real.mul_self_sqrt (by positivity), Complex.ofReal_div, Complex.ofReal_one]
+  push_cast
 
 end PreparedReadout

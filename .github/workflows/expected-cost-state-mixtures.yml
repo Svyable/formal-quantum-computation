@@ -1,0 +1,67 @@
+name: Expected cost input-state mixture replay
+on:
+  push:
+    branches:
+      - research/expected-cost-state-mixtures
+  pull_request:
+    paths:
+      - QuantumComputation/QuantumHoareLogic/ResourceCounting/StateMixtures.lean
+      - QuantumComputation/QuantumHoareLogic/ResourceCounting/StateMixtures/Examples.lean
+      - .github/workflows/expected-cost-state-mixtures.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          lint: false
+          test: false
+      - name: Build and independently replay cost state mixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+          lib=QuantumComputation/QuantumHoareLogic/ResourceCounting/StateMixtures.lean
+          client=QuantumComputation/QuantumHoareLogic/ResourceCounting/StateMixtures/Examples.lean
+          if grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*axiom[[:space:]]' "$lib" "$client"; then exit 1; fi
+          lake build QuantumComputation.QuantumHoareLogic.ResourceCounting.StateMixtures.Examples
+          lake env lean -DwarningAsError=true "$lib"
+          lake env lean -DwarningAsError=true "$client"
+          lake build QuantumComputation
+          cat > StateMixtureAudit.lean <<'EOF'
+          import QuantumComputation
+          #print axioms ResourceCounting.expectedCost_eq_weighted_add_of_expect_eq
+          #print axioms ResourceCounting.expectedCost_add_state
+          #print axioms ResourceCounting.expectedCost_eq_smul_of_state
+          #print axioms ResourceCounting.expectedCost_zero_state
+          #print axioms ResourceCounting.expectedCost_restrict_add_not
+          #print axioms ResourceCounting.StateMixtureExamples.exitLoop_cost
+          #print axioms ResourceCounting.StateMixtureExamples.mixed_exitLoop_cost
+          #print axioms ResourceCounting.StateMixtureExamples.infiniteLoop_cost_of_trace_pos
+          #print axioms ResourceCounting.StateMixtureExamples.mixed_infiniteLoop_cost
+          #print axioms ResourceCounting.StateMixtureExamples.zero_infiniteLoop_cost
+          EOF
+          lake env lean -DwarningAsError=true StateMixtureAudit.lean | tee audit.log
+          lake env leanchecker -v QuantumComputation.QuantumHoareLogic.ResourceCounting.StateMixtures
+          lake env leanchecker -v QuantumComputation.QuantumHoareLogic.ResourceCounting.StateMixtures.Examples
+          python3 - <<'PY'
+          import re
+          text=open('audit.log').read()
+          names=['expectedCost_eq_weighted_add_of_expect_eq','expectedCost_add_state','expectedCost_eq_smul_of_state','expectedCost_zero_state','expectedCost_restrict_add_not','exitLoop_cost','mixed_exitLoop_cost','infiniteLoop_cost_of_trace_pos','mixed_infiniteLoop_cost','zero_infiniteLoop_cost']
+          for n in names:
+              m=re.search(r"'[^']*\."+re.escape(n)+r"' depends on axioms: \[([^\]]*)\]",text)
+              if not m: raise RuntimeError('missing axiom audit: '+n)
+              axioms={a.strip() for a in m.group(1).split(',') if a.strip()}
+              if not axioms <= {'propext','Classical.choice','Quot.sound'}:
+                  raise RuntimeError((n,axioms))
+          print('PASS: all ten endpoints audited')
+          PY

@@ -62,6 +62,8 @@ public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Loops
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Lossless
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Potential
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.PowerLawCost
+public import QuantumComputation.QuantumHoareLogic.ResourceCounting.StateMixtures
+public import QuantumComputation.QuantumHoareLogic.ResourceCounting.StateMixtures.Examples
 public import QuantumComputation.QuantumHoareLogic.Semantics
 public import QuantumComputation.QuantumHoareLogic.Store
 public import QuantumComputation.QuantumHoareLogic.Syntax

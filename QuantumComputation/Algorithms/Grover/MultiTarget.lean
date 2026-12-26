@@ -210,7 +210,7 @@ theorem budget {n : ℕ} (hd : D = n + 1) (S : ℕ → Finset (Fin D))
     rw [hd', Nat.cast_add, Nat.cast_one] at h
     exact h
 
-/-- Known - count schedule. The starting rank is uniform among D = n + 1 ranks. -/
+/-- Known-count schedule. The starting rank is uniform among D = n + 1 ranks. -/
 theorem expected {n : ℕ} (hd : D = n + 1) (S : ℕ → Finset (Fin D))
     (hs : ∀ k < n, (S (k + 1)).card = k + 1) :
     let costs := Set.range (fun t : ℕ =>

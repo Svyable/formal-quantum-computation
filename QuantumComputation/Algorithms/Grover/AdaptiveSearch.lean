@@ -298,5 +298,67 @@ theorem blindCost (rank : Fin d ≃ Fin d) :
     rw [← Nat.cast_one (R := ℝ), ← Nat.cast_add, ← hd, show (2 : ℝ) * 80 = 160 by norm_num] at hb
     simpa only [Nat.cast_one, cap] using hb
   exact ⟨⟨_, hu⟩, csSup_le (Set.range_nonempty _) hu⟩
+
+/-- One call verifies the measured candidate. The fair coin either skips all
+iterations or chooses a uniform number of phase queries below M. -/
+def trialMean (M : ℕ) : ℝ :=
+  (1 + (∑ t ∈ range M, ((t : ℝ) + 1)) / M) / 2
+
+lemma trialMean_le (M : ℕ) (hm : 0 < M) : trialMean M ≤ M := by
+  have hu : (∑ t ∈ range M, ((t : ℝ) + 1)) ≤ ∑ _t ∈ range M, (M : ℝ) := by
+    refine sum_le_sum fun i hi => ?_
+    exact_mod_cast (show i + 1 ≤ M from mem_range.mp hi)
+  simp only [sum_const, card_range, nsmul_eq_mul] at hu
+  have h := (div_le_iff₀ (by positivity : (0 : ℝ) < M)).mpr hu
+  have h1 : (1 : ℝ) ≤ M := by exact_mod_cast hm
+  unfold trialMean
+  linarith
+
+/-- All eight trials are executed, and the first verified improvement is kept.
+This counts actual mean phase and verification queries, without padding. -/
+def meanQueries (rank : Fin d ≃ Fin d) : ℕ → ℕ → ℕ → ℝ
+  | 0, _, _ => 0
+  | _ + 1, _, 0 => 0
+  | t + 1, M, j + 1 =>
+    let S := better rank (j + 1)
+    8 * trialMean M +
+      firstGain (mix S M) (gain rank (j + 1) M (meanQueries rank t 1)) 8 +
+      miss S M * meanQueries rank t (2 * M) (j + 1)
+
+lemma meanQueries_le (rank : Fin d ≃ Fin d) (t : ℕ) :
+    ∀ M j : ℕ, 0 < M → j < d → meanQueries rank t M j ≤ charge rank t M j := by
+  induction t with
+  | zero => intro M j _ _; exact le_rfl
+  | succ t ih =>
+    rintro M (_ | k) hm hj
+    · exact le_rfl
+    let S := better rank (k + 1)
+    have h0 : 0 ≤ miss S M := by unfold miss; positivity
+    have h1 : miss S M ≤ 1 :=
+      pow_le_one₀ (by linarith [(mix_range S M hm).2]) (by linarith [(mix_range S M hm).1])
+    rw [meanQueries, charge, gain_eq rank hj.le (by omega), gain_eq rank hj.le (by omega),
+      firstGain_eq, firstGain_eq]
+    refine add_le_add (add_le_add (mul_le_mul_of_nonneg_left
+      (trialMean_le M hm) (by norm_num)) ?_) (mul_le_mul_of_nonneg_left
+      (ih _ _ (by omega) hj) h0)
+    apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr h1)
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    exact sum_le_sum fun i hi => ih 1 i (by decide) ((mem_range.mp hi).trans hj)
+
+/-- Uniform-start mean hitting cost for the adaptive circuit, as a supremum
+over block horizons. No rank count or lower bound on the target density is input. -/
+theorem expectedQueries (rank : Fin d ≃ Fin d) :
+    let costs := Set.range fun t : ℕ => (∑ j ∈ range d, meanQueries rank t 1 j) / (d : ℕ)
+    BddAbove costs ∧ sSup costs ≤ 160 * (Real.sqrt (d : ℕ) - 1) := by
+  intro costs
+  obtain ⟨hb, hu⟩ := blindCost rank
+  have h : ∀ x ∈ costs, x ≤ 160 * (Real.sqrt (d : ℕ) - 1) := by
+    rintro _ ⟨t, rfl⟩
+    have hc := le_csSup hb (Set.mem_range_self t)
+    refine le_trans ?_ (hc.trans hu)
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    exact sum_le_sum fun j hj => meanQueries_le rank t 1 j (by decide) (mem_range.mp hj)
+  exact ⟨⟨_, h⟩, csSup_le (Set.range_nonempty _) h⟩
+
 end MultiSearch
 end

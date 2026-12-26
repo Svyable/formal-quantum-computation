@@ -1,0 +1,53 @@
+name: Grover rank replay
+on:
+  push:
+    branches: [research/grover-rank-search]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'QuantumComputation/Algorithms/Grover/AdaptiveSearch.lean'
+      - 'QuantumComputation/Algorithms/Grover/MultiTarget.lean'
+      - 'QuantumComputation/Algorithms/Grover/RankSearch.lean'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha || github.sha }}"
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          use-mathlib-cache: true
+          use-github-cache: false
+          build: false
+          test: false
+          lint: false
+      - name: Check modules and replay
+        run: |
+          set -euo pipefail
+          scripts/check_all_imported.sh
+          lake build QuantumComputation.Algorithms.Grover.AdaptiveSearch --wfail
+          if grep -En '\b(sorry|admit|native_decide|axiom)\b' QuantumComputation/Algorithms/Grover/{RankSearch,MultiTarget,AdaptiveSearch}.lean; then exit 1; fi
+          cat >/tmp/GroverAudit.lean <<'LEAN'
+          import QuantumComputation.Algorithms.Grover.AdaptiveSearch
+          #print axioms MultiSearch.selected
+          #print axioms MultiSearch.normalized
+          #print axioms MultiSearch.after_eq
+          #print axioms MultiSearch.circuitCost
+          #print axioms MultiSearch.blockUniform
+          #print axioms MultiSearch.pay
+          #print axioms MultiSearch.mixed_lower
+          #print axioms MultiSearch.blindCost
+          #print axioms MultiSearch.expectedQueries
+          LEAN
+          lake env lean -DwarningAsError=true /tmp/GroverAudit.lean | tee /tmp/axioms
+          test "$(grep -Fc 'depends on axioms: [propext, Classical.choice, Quot.sound]' /tmp/axioms)" = 9
+          export LEAN_NUM_THREADS=1
+          for module in RankSearch MultiTarget AdaptiveSearch; do
+            lake env leanchecker --verbose "QuantumComputation.Algorithms.Grover.$module"
+          done

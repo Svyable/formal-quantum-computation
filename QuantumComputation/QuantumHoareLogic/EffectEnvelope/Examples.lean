@@ -51,6 +51,7 @@ noncomputable def computBasis (i : Fin 2) : Observable (Fin 2) := Observable.sin
 
 theorem computBasis_sum : (computBasis 0).1 + (computBasis 1).1 = 1 := by
   apply HermitianMat.ext
+  rw [HermitianMat.mat_add, HermitianMat.mat_one]
   ext i j
   fin_cases i <;> fin_cases j <;>
     norm_num [computBasis, Observable.single, HermitianMat.single, Matrix.single_apply]

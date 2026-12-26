@@ -50,6 +50,7 @@ noncomputable def coarseScore (Δ : I → CQState (Store Var) d)
     (θ : CQAssertion (Store Var) d) (a : A) : ℝ :=
   expect (CQState.sum Δ h) (wp (p a) θ)
 
+omit [Fintype A] [Nonempty A] in
 theorem coarseScore_eq_sum (Δ : I → CQState (Store Var) d)
     (h : ∑ i, (Δ i).trace ≤ 1) (p : A → QProg Var d)
     (θ : CQAssertion (Store Var) d) (a : A) :
@@ -86,6 +87,7 @@ noncomputable def policyOutput (Δ : I → CQState (Store Var) d)
     ((Finset.sum_le_sum fun i _ ↦
       (interp (p (π i))).trace_toStateFun_le (Δ i)).trans h)
 
+omit [Fintype A] [Nonempty A] in
 theorem policyScore_eq_expect_output (Δ : I → CQState (Store Var) d)
     (h : ∑ i, (Δ i).trace ≤ 1) (p : A → QProg Var d)
     (θ : CQAssertion (Store Var) d) (π : I → A) :
@@ -94,11 +96,13 @@ theorem policyScore_eq_expect_output (Δ : I → CQState (Store Var) d)
   rw [expect_state_sum]
   exact Finset.sum_congr rfl fun i _ ↦ expect_wp (p (π i)) (Δ i) θ
 
+omit [Fintype I] in
 theorem branchScore_le_rowBest (Δ : I → CQState (Store Var) d) (p : A → QProg Var d)
     (θ : CQAssertion (Store Var) d) (i : I) (a : A) :
     branchScore Δ p θ i a ≤ rowBest Δ p θ i :=
   Finset.le_sup' _ (Finset.mem_univ a)
 
+omit [Fintype I] in
 theorem exists_rowBest (Δ : I → CQState (Store Var) d) (p : A → QProg Var d)
     (θ : CQAssertion (Store Var) d) (i : I) :
     ∃ a, rowBest Δ p θ i = branchScore Δ p θ i a := by
@@ -206,6 +210,7 @@ theorem fineValue_eq_coarseValue_iff (Δ : I → CQState (Store Var) d)
     exact le_antisymm (hc.le.trans (coarseScore_le_coarseValue Δ h p θ a))
       (coarseValue_le_fineValue Δ h p θ)
 
+omit [Fintype I] [Fintype A] [Nonempty A] in
 /-- No branch score exceeds the probability mass of its subnormalized state. -/
 theorem branchScore_le_trace (Δ : I → CQState (Store Var) d)
     (p : A → QProg Var d) (θ : CQAssertion (Store Var) d) (i : I) (a : A) :
@@ -214,6 +219,7 @@ theorem branchScore_le_trace (Δ : I → CQState (Store Var) d)
   rw [← expect_top (Δ i)]
   exact expect_mono le_rfl le_top
 
+omit [Fintype I] [Fintype A] [Nonempty A] in
 /-- Zero-mass branches do not contribute a score; no conditional probability is used. -/
 theorem branchScore_eq_zero_of_trace_zero (Δ : I → CQState (Store Var) d)
     (p : A → QProg Var d) (θ : CQAssertion (Store Var) d) (i : I)

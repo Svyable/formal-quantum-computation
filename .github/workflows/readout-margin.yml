@@ -31,6 +31,12 @@ jobs:
             .lake/packages/physlib/.lake/build
           key: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
           restore-keys: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Restore focused pinned Physlib dependency cache
+        id: readout-dep-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: .lake/packages/physlib/.lake/build
+          key: readout-physlib-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
       - name: Exact-head build, named axiom audit, independent replay
         run: |
           set -euo pipefail
@@ -77,3 +83,9 @@ jobs:
           else
             lake env leanchecker -v QuantumComputation.Registers.ReadoutMargin
           fi
+      - name: Save immutable pinned Physlib dependencies
+        if: always() && steps.readout-dep-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: .lake/packages/physlib/.lake/build
+          key: ${{ steps.readout-dep-cache.outputs.cache-primary-key }}

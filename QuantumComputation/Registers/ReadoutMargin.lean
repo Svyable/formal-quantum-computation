@@ -65,6 +65,7 @@ theorem traceDistance_split (ρ σ : MState d) :
     unfold TrDistance
     change (1 / 2 : ℝ) * A.mat.traceNorm = _
     rw [Matrix.traceNorm_Hermitian_eq_sum_abs_eigenvalues A.H]
+    rfl
   have hsum : P.trace + N.trace = 2 * TrDistance ρ σ := by
     unfold P N
     rw [HermitianMat.trace_cfc_eq, HermitianMat.trace_cfc_eq, hd, ← Finset.sum_add_distrib]
@@ -77,9 +78,10 @@ theorem traceDistance_split (ρ σ : MState d) :
     ring
   exact ⟨P, N, hP, hN, hA, by linarith, by linarith⟩
 
-variable {X : Type*} [Fintype X] [DecidableEq X]
+variable {X : Type*} [Fintype X]
 
 private theorem povm_effect_le_one (Λ : POVM X d) (x : X) : Λ.mats x ≤ 1 := by
+  classical
   rw [← Λ.normalized]
   exact Finset.single_le_sum (fun y _ => Λ.nonneg y) (Finset.mem_univ x)
 
@@ -88,14 +90,14 @@ distance. This uses actual POVM probabilities, not assumed scores. -/
 theorem povm_coordinate_le (Λ : POVM X d) (ρ σ : MState d) (x : X) :
     |((Λ.measure ρ x : Prob) : ℝ) - ((Λ.measure σ x : Prob) : ℝ)| ≤ TrDistance ρ σ := by
   obtain ⟨P, N, hP, hN, hA, hPt, hNt⟩ := traceDistance_split ρ σ
-  change |⟪Λ.mats x, ρ.M⟫_ℝ - ⟪Λ.mats x, σ.M⟫_ℝ| ≤ _
+  change |⟪Λ.mats x, ρ.M⟫ - ⟪Λ.mats x, σ.M⟫| ≤ _
   rw [← HermitianMat.inner_sub_right, hA, HermitianMat.inner_sub_right]
   have hp0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hP
   have hn0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hN
-  have hp : ⟪Λ.mats x, P⟫_ℝ ≤ P.trace := by
+  have hp : ⟪Λ.mats x, P⟫ ≤ P.trace := by
     rw [← HermitianMat.one_inner]
     exact HermitianMat.inner_mono' hP (povm_effect_le_one Λ x)
-  have hn : ⟪Λ.mats x, N⟫_ℝ ≤ N.trace := by
+  have hn : ⟪Λ.mats x, N⟫ ≤ N.trace := by
     rw [← HermitianMat.one_inner]
     exact HermitianMat.inner_mono' hN (povm_effect_le_one Λ x)
   exact abs_le.mpr ⟨by linarith, by linarith⟩
@@ -108,16 +110,16 @@ theorem povm_l1_le (Λ : POVM X d) (ρ σ : MState d) :
   obtain ⟨P, N, hP, hN, hA, hPt, hNt⟩ := traceDistance_split ρ σ
   have hp (x : X) :
       |((Λ.measure ρ x : Prob) : ℝ) - ((Λ.measure σ x : Prob) : ℝ)| ≤
-        ⟪Λ.mats x, P⟫_ℝ + ⟪Λ.mats x, N⟫_ℝ := by
-    change |⟪Λ.mats x, ρ.M⟫_ℝ - ⟪Λ.mats x, σ.M⟫_ℝ| ≤ _
+        ⟪Λ.mats x, P⟫ + ⟪Λ.mats x, N⟫ := by
+    change |⟪Λ.mats x, ρ.M⟫ - ⟪Λ.mats x, σ.M⟫| ≤ _
     rw [← HermitianMat.inner_sub_right, hA, HermitianMat.inner_sub_right]
     have hp0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hP
     have hn0 := HermitianMat.inner_ge_zero (Λ.nonneg x) hN
     exact abs_le.mpr ⟨by linarith, by linarith⟩
-  have hsum (A : HermitianMat d ℂ) : ∑ x, ⟪Λ.mats x, A⟫_ℝ = A.trace := by
+  have hsum (A : HermitianMat d ℂ) : ∑ x, ⟪Λ.mats x, A⟫ = A.trace := by
     rw [← sum_inner, Λ.normalized, HermitianMat.one_inner]
   calc
-    _ ≤ ∑ x, (⟪Λ.mats x, P⟫_ℝ + ⟪Λ.mats x, N⟫_ℝ) :=
+    _ ≤ ∑ x, (⟪Λ.mats x, P⟫ + ⟪Λ.mats x, N⟫) :=
       Finset.sum_le_sum fun x _ => hp x
     _ = 2 * TrDistance ρ σ := by
       rw [Finset.sum_add_distrib, hsum, hsum, hPt, hNt]
@@ -150,7 +152,7 @@ variable {n i : ℕ}
 /-- The POVM of the pinned DeepMind complete Kraus measurement. -/
 def krausPOVM (M : CompleteMeasurement n i) : POVM (Fin i) (Fin n) where
   mats o := (1 : HermitianMat (Fin n) ℂ).conj (M.1 o)ᴴ
-  nonneg o := HermitianMat.conj_nonneg (by simp)
+  nonneg o := HermitianMat.conj_nonneg (M.1 o)ᴴ (by simp : 0 ≤ (1 : HermitianMat (Fin n) ℂ))
   normalized := M.sum_conj_one
 
 /-- Actual branch probability in the DeepMind measurement model. -/
@@ -160,7 +162,7 @@ def krausReadout (M : CompleteMeasurement n i) (ρ : MState (Fin n)) (o : Fin i)
 theorem kraus_measure_eq_readout (M : CompleteMeasurement n i) (ρ : MState (Fin n))
     (o : Fin i) :
     ((krausPOVM M).measure ρ o : ℝ) = krausReadout M ρ o := by
-  change ⟪(1 : HermitianMat (Fin n) ℂ).conj (M.1 o)ᴴ, ρ.M⟫_ℝ =
+  change ⟪(1 : HermitianMat (Fin n) ℂ).conj (M.1 o)ᴴ, ρ.M⟫ =
     (ρ.M.conj (M.1 o)).trace
   rw [← HermitianMat.inner_one (ρ.M.conj (M.1 o)), HermitianMat.inner_conj_left,
     HermitianMat.inner_comm]
@@ -170,8 +172,8 @@ used by the project's classical-quantum operational semantics. -/
 theorem kraus_readout_eq_branch_trace (M : CompleteMeasurement n i) (ρ : MState (Fin n))
     (o : Fin i) :
     krausReadout M ρ o =
-      (((⟨ρ.M, ρ.nonneg, ρ.tr.le⟩ : 𝒟 (Fin n)).conj (M.1 o)
-        (M.toMeasurement.le_one o)).trace : ℝ) := rfl
+      (PartialDensityOperator.trace (PartialDensityOperator.conj (M.1 o)
+        (M.toMeasurement.le_one o) ⟨ρ.M, ρ.nonneg, ρ.tr.le⟩) : ℝ) := rfl
 
 theorem kraus_coordinate_le (M : CompleteMeasurement n i) (ρ σ : MState (Fin n))
     (o : Fin i) : |krausReadout M ρ o - krausReadout M σ o| ≤ TrDistance ρ σ := by
@@ -248,7 +250,7 @@ theorem coin_traceDistance (p q : Prob) :
       HermitianMat.diagonal_mat, HermitianMat.diagonal_mat]
     ext a b
     fin_cases a <;> fin_cases b <;>
-      simp [Matrix.diagonal_apply, compProj_apply, Prob.coe_one_minus] <;> ring
+      simp [compProj_apply, Prob.coe_one_minus]
   have htri := Matrix.traceNorm_add_le
       ((((p : ℝ) - (q : ℝ) : ℝ) : ℂ) • compProj (0 : Fin 2))
       ((((q : ℝ) - (p : ℝ) : ℝ) : ℂ) • compProj (1 : Fin 2))

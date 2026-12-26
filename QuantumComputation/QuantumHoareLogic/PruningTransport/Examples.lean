@@ -73,7 +73,8 @@ theorem store_dependent_witness (σ : Store Unit) :
     ∃ w : Fin 2 → ℝ, (∀ i, 0 ≤ w i) ∧ (∑ i, w i = 1) ∧
       (1 : HermitianMat (Fin 1) ℂ) ≤ mixture (fun i ↦ storeMenu i σ) w := by
   refine ⟨fun i ↦ if i = storeAction σ then 1 else 0, ?_, ?_, ?_⟩
-  · intro i; split <;> norm_num
+  · intro i
+    by_cases h : i = storeAction σ <;> simp [h]
   · simp
   · simp [mixture, storeMenu]
 

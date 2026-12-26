@@ -20,7 +20,7 @@ global first-stage operator bound without an operator-norm black box.
 @[expose] public section
 
 open Operator EffectEnvelope PruningTransport HorizonPruning HorizonPruning.Heterogeneous
-open HorizonPruning.TerminalSeparation
+open HorizonPruning.TerminalSeparation HorizonPruning.UniversalConversion
 open scoped BigOperators NNReal Matrix MatrixOrder InnerProductSpace QHLExpectation
 
 namespace HorizonPruning.Heterogeneous.Examples
@@ -31,9 +31,17 @@ noncomputable def rotation (c s : ℝ) (h : c*c+s*s=1) : 𝐔[Fin 2] :=
   ⟨!![(c : ℂ), -(s : ℂ); (s : ℂ), (c : ℂ)], by
     rw [Matrix.mem_unitaryGroup_iff, Matrix.star_eq_conjTranspose]
     have hc : (c : ℂ)*(c : ℂ)+(s : ℂ)*(s : ℂ)=1 := by exact_mod_cast h
+    have hcs : (s : ℂ)^2+(c : ℂ)^2=1 := by simpa [pow_two, add_comm] using hc
     ext i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, hc] <;> ring⟩
+      norm_num [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, hc] <;>
+        first | exact hcs | ring⟩
+
+/-- Conjugation of a real rotation transposes its off-diagonal signs. -/
+theorem rotation_adj (c s : ℝ) (h : c*c+s*s=1) :
+    (rotation c s h).valᴴ = !![(c : ℂ),(s : ℂ);-(s : ℂ),(c : ℂ)] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [rotation, Matrix.conjTranspose_apply]
 
 /-- The actual retained rational rotation. -/
 noncomputable def U : 𝐔[Fin 2] := rotation (24/25) (7/25) (by norm_num)
@@ -53,10 +61,10 @@ theorem effect_identity (Θ : CQAssertion (Store Empty) 2) (σ : Store Empty) :
   apply HermitianMat.ext
   simp only [HermitianMat.mat_sub, HermitianMat.mat_smul, rotationProgram,
     wp_qAssign, CQAssertion.qAssign_apply_mat]
+  simp only [U, V, W, rotation_adj]
   ext i j
   fin_cases i <;> fin_cases j <;>
-    norm_num [U, V, W, rotation, Matrix.mul_apply, Matrix.conjTranspose_apply,
-      Fin.sum_univ_two, Matrix.smul_apply] <;> ring
+    norm_num [rotation, Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply] <;> ring
 
 /-- True uniform operator loss bound for one stage, derived from the
 exact identity rather than assuming a norm estimate. -/
@@ -137,7 +145,7 @@ theorem original_score :
   change (targetPos.mat * (PartialDensityOperator.single 0 1 : 𝒟 (Fin 2)).1.mat).trace.re = _
   rw [targetPos_mat]
   norm_num [PartialDensityOperator.single, HermitianMat.single, Matrix.trace, Matrix.mul_apply,
-    Matrix.single_apply, Fin.sum_univ_two]
+    Matrix.single_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
 
 /-- Actual two-repetition pullback; the two diagonal values are
 exchanged and the off-diagonal entry retains its sign. -/
@@ -148,13 +156,14 @@ theorem twice_mat (σ : Store Empty) :
     CQAssertion.qAssign_apply_mat]
   change U.valᴴ * (U.valᴴ * targetPos.mat * U.val) * U.val = _
   rw [targetPos_mat]
-  matrix_expand [U, rotation, Matrix.conjTranspose_apply, Fin.sum_univ_two]
+  simp only [U, rotation_adj]
+  matrix_expand [rotation, Fin.sum_univ_two]
 
 theorem twice_score :
     expect initial (wp (.qSeq rotationProgram rotationProgram) terminal) = 289/1250 := by
   rw [initial, expect_pointState, score, HermitianMat.inner_eq_re_trace, twice_mat]
   norm_num [PartialDensityOperator.single, HermitianMat.single, Matrix.trace, Matrix.mul_apply,
-    Matrix.single_apply, Fin.sum_univ_two]
+    Matrix.single_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
 
 /-- A genuine two-stage one-action falsifier of the multiplicative
 formula for additive local tolerances: exact loss 336/625 exceeds

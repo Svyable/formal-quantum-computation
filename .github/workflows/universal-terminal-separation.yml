@@ -1,0 +1,83 @@
+name: Quantum universal terminal separation kernel
+on:
+  push:
+    branches: [research/quantum-universal-terminal-separation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Fetch pinned dependencies
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          use-mathlib-cache: true
+          use-github-cache: false
+          build: false
+          test: false
+          lint: false
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            .lake/build
+            .lake/packages/physlib/.lake/build
+          key: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: lake-build-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}-
+      - name: Restore focused dependency cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            .lake/build
+            .lake/packages/physlib/.lake/build
+          key: information-envelope-deps-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', 'lake-manifest.json') }}
+      - name: Exact source and pin
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          ! grep -En '\b(sorry|admit|native_decide|sorryAx)\b|^[[:space:]]*(axiom|unsafe|constant|opaque)\b' QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/TerminalSeparation.lean
+      - name: Core source build
+        run: lake --wfail build QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.TerminalSeparation
+      - name: Direct warning-fatal source and named audit
+        run: |
+          set -euo pipefail
+          lake env lean -DwarningAsError=true QuantumComputation/QuantumHoareLogic/HorizonPruning/Randomized/Correlated/TerminalSeparation.lean
+          audit="$RUNNER_TEMP/ConfidenceAudit.lean"
+          cat > "$audit" <<'EOF'
+          module
+          import QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.TerminalSeparation
+          #print axioms HorizonPruning.TerminalSeparation.scalar_trace_form
+          #print axioms HorizonPruning.TerminalSeparation.scalar_total
+          #print axioms HorizonPruning.TerminalSeparation.constant_wp
+          #print axioms HorizonPruning.TerminalSeparation.binary_wp
+          #print axioms HorizonPruning.TerminalSeparation.single_reset_mix
+          #print axioms HorizonPruning.TerminalSeparation.per_terminal_zero
+          #print axioms HorizonPruning.TerminalSeparation.resetStage
+          #print axioms HorizonPruning.TerminalSeparation.original_test
+          #print axioms HorizonPruning.TerminalSeparation.retained_test
+          #print axioms HorizonPruning.TerminalSeparation.universal_lower
+          #print axioms HorizonPruning.TerminalSeparation.fairWeights_mem
+          #print axioms HorizonPruning.TerminalSeparation.universal_fair
+          #print axioms HorizonPruning.TerminalSeparation.universal_threshold
+          #print axioms HorizonPruning.TerminalSeparation.terminal_quantifier_counterexample
+          EOF
+          lake env lean -DwarningAsError=true "$audit" | tee "$RUNNER_TEMP/confidence-audit.log"
+          python3 - "$RUNNER_TEMP/confidence-audit.log" <<'PY'
+          import re,sys
+          from pathlib import Path
+          expected=set("scalar_trace_form scalar_total constant_wp binary_wp single_reset_mix per_terminal_zero resetStage original_test retained_test universal_lower fairWeights_mem universal_fair universal_threshold terminal_quantifier_counterexample".split())
+          data=Path(sys.argv[1]).read_text()
+          rows=re.findall(r"'HorizonPruning\.TerminalSeparation\.([\w.]+)' depends on axioms: \[([^\]]*)\]",data)
+          rows += [(n,"") for n in re.findall(r"'HorizonPruning\.TerminalSeparation\.([\w.]+)' does not depend on any axioms",data)]
+          assert len(rows)==len(expected) and {n for n,_ in rows}==expected,rows
+          for n,a in rows:
+              assert {x.strip() for x in a.split(",") if x.strip()} <= {"propext","Classical.choice","Quot.sound"},(n,a)
+          print("Exact named standard-only axiom audits:",len(rows))
+          PY
+      - name: Independent module replay
+        run: |
+          lake env leanchecker --fresh QuantumComputation.QuantumHoareLogic.HorizonPruning.Randomized.Correlated.TerminalSeparation

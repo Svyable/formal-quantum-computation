@@ -23,6 +23,17 @@ theorem survive_le_one (r : unitInterval) : survive r ≤ 1 := by
   unfold survive
   nlinarith [r.2.1, r.2.2, mul_nonneg r.2.1 (sub_nonneg.mpr r.2.2)]
 
+/-- Every real survival probability in the unit interval is realized by
+an amplitude in the unit interval, including both endpoints. -/
+theorem survive_realize (q : unitInterval) : ∃ r : unitInterval, survive r = (q : ℝ) := by
+  let t := Real.sqrt (q : ℝ)
+  have ht0 : 0 ≤ t := Real.sqrt_nonneg _
+  have ht2 : t^2 = (q : ℝ) := Real.sq_sqrt q.2.1
+  have ht1 : t ≤ 1 := by
+    by_contra! h
+    nlinarith [sq_nonneg (t-1), q.2.2]
+  exact ⟨⟨t, ht0, ht1⟩, ht2⟩
+
 /-- One-dimensional incomplete quantum measurement with one recorded outcome.
 Its sole Kraus amplitude is r, so its survival probability is r². -/
 noncomputable def lossMeasurement (r : unitInterval) : Measurement 1 1 := by
@@ -54,10 +65,11 @@ theorem loss_wp (r : unitInterval) (Θ : CQAssertion (Store Unit) 1) (σ : Store
   apply HermitianMat.ext
   rw [lossProgram, resetStore, wp_qMeasure, wp_assign]
   simp only [CQAssertion.qMeasure, CQAssertion.subst_apply, HermitianMat.mat_smul]
+  rw [CQAssertion.sum_apply, Observable.sum_coe, Fin.sum_univ_one,
+    CQAssertion.conj_apply, Observable.conj_coe, HermitianMat.conj_apply_mat,
+    Matrix.conjTranspose_conjTranspose]
   change ((lossMeasurement r).1 0)ᴴ * (Θ (σ.subst () (fun _ ↦ 0))).1.mat *
-      (((lossMeasurement r).1 0)ᴴ)ᴴ =
-    survive r • (Θ (σ.subst () (fun _ ↦ 0))).1.mat
-  rw [Matrix.conjTranspose_conjTranspose]
+      (lossMeasurement r).1 0 = survive r • (Θ (σ.subst () (fun _ ↦ 0))).1.mat
   ext i j
   fin_cases i
   fin_cases j

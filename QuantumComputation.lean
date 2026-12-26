@@ -57,6 +57,7 @@ public import QuantumComputation.QuantumHoareLogic.CleanAncilla
 public import QuantumComputation.QuantumHoareLogic.Expectation
 public import QuantumComputation.QuantumHoareLogic.PreparedReadout
 public import QuantumComputation.QuantumHoareLogic.QMonad
+public import QuantumComputation.QuantumHoareLogic.ReadoutTree
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.CostBounds
 public import QuantumComputation.QuantumHoareLogic.ResourceCounting.Examples

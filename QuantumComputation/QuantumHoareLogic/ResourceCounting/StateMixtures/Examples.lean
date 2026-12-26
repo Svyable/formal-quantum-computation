@@ -117,8 +117,9 @@ theorem mixed_exitLoop_cost :
   norm_num [guard]
   have h : unitInterval.toNNReal half = (2 : ℝ≥0)⁻¹ := by
     ext
-    change (1 / 2 : ℝ) = 1 / 2
-    rfl
+    rw [NNReal.coe_inv]
+    change (1 / 2 : ℝ) = (2 : ℝ)⁻¹
+    norm_num
   rw [h, ENNReal.coe_inv (two_ne_zero : (2 : ℝ≥0) ≠ 0)] <;> norm_num
 
 /-- Identity-unitary loop: semantically it preserves the state at every

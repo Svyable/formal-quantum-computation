@@ -51,6 +51,7 @@ theorem original_wp (Θ : CQAssertion (Store Unit) 1) (σ : Store Unit) :
   rw [classReset, wp_assign, CQAssertion.subst_apply]
   congr 1
 
+omit [NeZero m] in
 theorem retained_wp (i : Fin m) (Θ : CQAssertion (Store Unit) 1) (σ : Store Unit) :
     wp (constantReset m i) Θ σ = Θ (representative m i) := by
   rw [constantReset, wp_assign, CQAssertion.subst_apply]
@@ -102,6 +103,7 @@ noncomputable def resetStage : Stage Unit 1 (Fin m) where
 noncomputable def prepared (j : Fin m) : CQState (Store Unit) 1 :=
   pointState (representative m j) (PartialDensityOperator.single 0 1)
 
+omit [NeZero m] in
 theorem prepared_trace (j : Fin m) : (prepared m j).trace = 1 := by
   simp [prepared, trace_pointState, PartialDensityOperator.trace_single]
 
@@ -142,7 +144,7 @@ theorem universal_lower (w : Fin m → ℝ) (hw : w ∈ weights (Fin m)) (δ : �
     Fintype.card_fin, nsmul_eq_mul, mul_one] at hs
   have hp : 0 < (m : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne m)
   have he : (m : ℝ) * (1 - 1/(m : ℝ)) = (m : ℝ) - 1 := by
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   by_contra! hlt
   have hmul := mul_lt_mul_of_pos_left hlt hp
   rw [he] at hmul

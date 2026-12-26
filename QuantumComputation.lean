@@ -20,6 +20,7 @@ public import QuantumComputation.Algorithms.Grover.Cost
 public import QuantumComputation.Algorithms.Grover.EarlyStopping
 public import QuantumComputation.Algorithms.Grover.EarlyStoppingAnalysis
 public import QuantumComputation.Algorithms.Grover.Operators
+public import QuantumComputation.Algorithms.Grover.RankTransform
 public import QuantumComputation.Algorithms.Grover.SimpleGrover
 public import QuantumComputation.Algorithms.Grover.Verification
 public import QuantumComputation.Algorithms.Hadamard.MeasureLoop

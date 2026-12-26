@@ -136,7 +136,8 @@ def PathMenu : List (PackedStage Var d) → Type
   | p :: ps => p.Menu × PathMenu ps
 
 /-- Native finite enumeration of the complete Cartesian menu. -/
-@[instance_reducible] noncomputable def pathFintype : (ps : List (PackedStage Var d)) → Fintype (PathMenu ps)
+@[instance_reducible] noncomputable def pathFintype :
+    (ps : List (PackedStage Var d)) → Fintype (PathMenu ps)
   | [] => inferInstanceAs (Fintype Unit)
   | p :: ps =>
     letI := pathFintype ps

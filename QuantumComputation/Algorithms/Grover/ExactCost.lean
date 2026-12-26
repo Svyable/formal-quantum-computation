@@ -66,6 +66,7 @@ theorem route_exact (C : CostModel D) (K : Fin n → Pack z b) (c : Fin n → �
       intro h
       subst j
       exact hi (by simpa using hj)
+    change ↑((Δ.restrict (¬ outcome i ·)).restrict (outcome j)).trace * c j = _
     rw [restrict_outcome Δ i j hji]
 
 /-- Cost of a measurement plus the selected continuation, weighted by
@@ -87,12 +88,9 @@ theorem measure_outcome_mat (μ : CompleteMeasurement D n) (j : Fin n) (σ : Sto
       (fun τ => Observable.ofProp (outcome j τ)) σ).1.mat = (μ.val j)ᴴ * μ.val j := by
   rw [wp_qMeasure, CQAssertion.qMeasure_coe, HermitianMat.mat_finset_sum]
   rw [Finset.sum_eq_single j]
-  · simp [HermitianMat.conj_apply_mat, CQAssertion.subst_apply, outcome,
-      Observable.ofProp, Store.subst]
+  · simp [HermitianMat.conj_apply_mat, outcome, Observable.ofProp, Store.subst]
   · intro i _ hij
-    have hji : j ≠ i := Ne.symm hij
-    simp [HermitianMat.conj_apply_mat, CQAssertion.subst_apply, outcome,
-      Observable.ofProp, Store.subst, Fin.val_inj, hij, hji]
+    simp [outcome, Observable.ofProp, Store.subst, Fin.val_inj, hij]
   · simp
 
 /-- Convert a scalar weakest-precondition matrix to the actual outcome trace. -/
@@ -133,10 +131,16 @@ theorem choose_exact (C : CostModel D) (hn : 0 < n) (K : Fin n → Pack z b)
   congr 1
   apply Finset.sum_congr rfl
   intro i _
+  rw [ENNReal.coe_inv (by positivity : (n : ℝ≥0) ≠ 0)]
   ring
 
 variable {m : ℕ}
 local notation "d" => 2 ^ m
+variable {z : Fin (2 ^ m)}
+
+/-- Born mass as a nonnegative real. -/
+def bornWeight (S : Finset (Fin d)) (t : ℕ) (j : Fin d) : ℝ≥0 :=
+  ⟨born S t j, Complex.normSq_nonneg _⟩
 
 /-- The actual reset, Grover iterates and computational-basis measurement. -/
 def measuredTrial (S : Finset (Fin d)) (t : ℕ) : Code d :=
@@ -157,10 +161,171 @@ theorem measured_event_mat (S : Finset (Fin d)) (t : ℕ) (j : Fin d) (σ : Stor
 theorem measured_trace (S : Finset (Fin d)) (t : ℕ) (j : Fin d)
     (Δ : CQState (Store Unit) d) :
     (((interp (measuredTrial S t)).toStateFun Δ).restrict (outcome j)).trace =
-      (⟨born S t j, Complex.normSq_nonneg _⟩ : ℝ≥0) * Δ.trace := by
+      bornWeight S t j * Δ.trace := by
   apply trace_of_scalar_event
   intro σ
   exact measured_event_mat S t j σ
+
+/-- Exact comparison charge of a fresh trial and its measured continuation.
+The query model counts every mark and classical assignment, but neither
+the fresh reset nor the computational measurement, for more than one item. -/
+theorem draw_exact (S : Finset (Fin d)) (hd : 1 < d) (t : ℕ)
+    (K : Fin d → Pack z b) (c : Fin d → ℝ≥0∞)
+    (hc : ∀ i, CostFactor (Control.queries m) (K i).code (c i)) :
+    CostFactor (Control.queries m) (draw S t K)
+      (t + ∑ i, (bornWeight S t i : ℝ≥0∞) * c i) := by
+  intro Δ
+  let E := (interp (gates S t)).toStateFun ((interp .qSet).toStateFun Δ)
+  have he (i : Fin d) : (((interp (.qMeasure () compCompleteMeasurement.toMeasurement))
+      .toStateFun E).restrict (outcome i)).trace =
+      bornWeight S t i * Δ.trace := by
+    simpa only [measuredTrial, interp_qSeq, Q.toStateFun_bind, E] using measured_trace S t i Δ
+  rw [draw, expectedCost_qSeq, expectedCost_qSeq, expectedCost_qSet,
+    Semantic.counted_gates S hd, readout_exact _ _ K c hc]
+  simp only [Control.queries, ENNReal.coe_zero, mul_zero, zero_add,
+    (Lossless.qSet (Var := Unit) (d := d)).trace_eq]
+  change _ + (∑ i, ((((interp (.qMeasure () compCompleteMeasurement.toMeasurement))
+    .toStateFun E).restrict (outcome i)).trace : ℝ≥0∞) * c i) = _
+  simp only [he, ENNReal.coe_mul, mul_add, Finset.mul_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro i _
+  ring
+
+/-- A classical verification assignment costs one, on successful and failed trials alike. -/
+theorem verify_exact (p : Prop) [Decidable p] (Y N : Pack z b) (y n : ℝ≥0∞)
+    (hy : CostFactor (Control.queries m) Y.code y)
+    (hn : CostFactor (Control.queries m) N.code n) :
+    CostFactor (Control.queries m) (verify p Y N).code (1 + if p then y else n) := by
+  intro Δ
+  change expectedCost (Control.queries m)
+    (.qSeq (.assign () (fun _ => if p then 1 else 0))
+      (.qIf (fun σ => σ () = 1) Y.code N.code)) Δ = _
+  rw [expectedCost_qSeq, expectedCost_assign, expectedCost_qIf, hy, hn,
+    interp_assign, Q.toStateFun_assign]
+  by_cases hp : p <;>
+    simp [Control.queries, CQState.restrict_assign, Store.subst, hp, mul_add]
+
+/-- Charges of an actually executed randomized-length probe. -/
+def trialLedger (S : Finset (Fin d)) (t : ℕ) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    ℝ≥0∞ :=
+  t + ∑ i, (bornWeight S t i : ℝ≥0∞) *
+    (1 + if i ∈ S then Y i else N)
+
+/-- One attempt flips the coin, samples length if needed, verifies, and
+runs exactly one continuation. The lottery and measurements are free in
+this particular query model. -/
+def attemptLedger (S : Finset (Fin d)) (M : ℕ) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    ℝ≥0∞ :=
+  ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * trialLedger S 0 Y N +
+    ((2 : ℝ≥0)⁻¹ : ℝ≥0∞) * ∑ t : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) *
+      trialLedger S t.val Y N
+
+theorem attempt_exact (S : Finset (Fin d)) (hd : 1 < d) (M : ℕ) (hm : 0 < M)
+    (Y : Fin d → Pack z b) (N : Pack z b) (y : Fin d → ℝ≥0∞) (n : ℝ≥0∞)
+    (hy : ∀ i, CostFactor (Control.queries m) (Y i).code (y i))
+    (hn : CostFactor (Control.queries m) N.code n) :
+    CostFactor (Control.queries m) (attempt S M hm Y N).code (attemptLedger S M y n) := by
+  let K := fun i => verify (i ∈ S) (Y i) N
+  have hk (i : Fin d) : CostFactor (Control.queries m) (K i).code
+      (1 + if i ∈ S then y i else n) := verify_exact _ _ _ _ _ (hy i) hn
+  have ht (t : ℕ) : CostFactor (Control.queries m) (runTrial S t K).code
+      (trialLedger S t y n) := draw_exact S hd t K _ hk
+  let L := choose hm (fun i => widen (runTrial S i.val K)
+    (show 3 + 2 * i.val + (1 + b) ≤ 2 + 2 * M + b by omega))
+  let R := widen (runTrial S 0 K)
+    (show 3 + 2 * 0 + (1 + b) ≤ 1 + (2 + 2 * M + b) by omega)
+  have hl : CostFactor (Control.queries m) L.code
+      (∑ i : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * trialLedger S i.val y n) := by
+    have hh := choose_exact (Control.queries m) hm
+      (fun i => widen (runTrial S i.val K)
+        (show 3 + 2 * i.val + (1 + b) ≤ 2 + 2 * M + b by omega))
+      (fun i => trialLedger S i.val y n) (fun i => ht i.val)
+    simpa [L, Control.queries] using hh
+  let X : Fin 2 → Pack z (1 + (2 + 2 * M + b)) := fun i =>
+    if i = 0 then R else L
+  let a : Fin 2 → ℝ≥0∞ := fun i =>
+    if i = 0 then trialLedger S 0 y n else
+      ∑ j : Fin M, ((M : ℝ≥0)⁻¹ : ℝ≥0∞) * trialLedger S j.val y n
+  have ha (i : Fin 2) : CostFactor (Control.queries m) (X i).code (a i) := by
+    by_cases hi : i = 0
+    · simpa [X, a, hi, R, widen] using ht 0
+    · simpa [X, a, hi] using hl
+  have h := choose_exact (Control.queries m) (by decide : 0 < 2) X a ha
+  change CostFactor (Control.queries m) (choose (by decide : 0 < 2) X).code _
+  simpa [Control.queries, attemptLedger, Fin.sum_univ_two, a] using h
+
+/-- Exact block ledger. Each failure pays its own attempted trial; a
+successful trial immediately leaves the block for the chosen continuation. -/
+def blockLedger (S : Finset (Fin d)) (M : ℕ) (Y : Fin d → ℝ≥0∞) (N : ℝ≥0∞) :
+    ℕ → ℝ≥0∞
+  | 0 => N
+  | l + 1 => attemptLedger S M Y (blockLedger S M Y N l)
+
+theorem block_exact (S : Finset (Fin d)) (hd : 1 < d) (M : ℕ) (hm : 0 < M)
+    (Y : Fin d → Pack z b) (N : Pack z b) (y : Fin d → ℝ≥0∞) (n : ℝ≥0∞)
+    (hy : ∀ i, CostFactor (Control.queries m) (Y i).code (y i))
+    (hn : CostFactor (Control.queries m) N.code n) (l : ℕ) :
+    CostFactor (Control.queries m) (block S M hm Y N l).code (blockLedger S M y n l) := by
+  induction l with
+  | zero => exact hn
+  | succ l ih =>
+    exact attempt_exact S hd M hm
+      (fun i => widen (Y i) (show b ≤ l * (6 * M) + b by omega))
+      (block S M hm Y N l) y (blockLedger S M y n l) hy ih
+
+/-- Exact finite-budget cost recurrence for the actual compiled controller.
+Even if the incumbent is optimal, the controller does not know that fact
+and still pays when a block fits. Only the guard on remaining budget and
+the unroll horizon can terminate, then the terminal write costs one. -/
+def loopLedger (rank : Fin d ≃ Fin d) : ℕ → ℕ → ℕ → Fin d → ℝ≥0∞
+  | 0, _, _, _ => 1
+  | t + 1, r, M, i =>
+    if 8 * M ≤ r then
+      blockLedger (better rank (rank i).val) M
+        (loopLedger rank t (r - 8 * M) 1)
+        (loopLedger rank t (r - 8 * M) (2 * M) i) 8
+    else 1
+
+/-- The terminal output write contributes one comparison-model charge. -/
+theorem finish_exact (a i : Fin d) :
+    CostFactor (Control.queries m) (finish a i).code 1 := by
+  intro Δ
+  simp [finish, Control.queries]
+
+theorem loop_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (t : ℕ) :
+    ∀ r M (hm : 0 < M) (i : Fin d),
+      CostFactor (Control.queries m) (loop rank t r M hm i).code
+        (loopLedger rank t r M i) := by
+  induction t with
+  | zero =>
+    intro r M hm i
+    exact finish_exact _ _
+  | succ t ih =>
+    intro r M hm i
+    rw [loop, loopLedger]
+    split
+    next h =>
+      exact block_exact _ hd M hm
+        (loop rank t (r - 8 * M) 1 (by decide))
+        (loop rank t (r - 8 * M) (2 * M) (by omega) i)
+        (loopLedger rank t (r - 8 * M) 1)
+        (loopLedger rank t (r - 8 * M) (2 * M) i)
+        (ih _ 1 (by decide)) (ih _ _ (by omega) i) 8
+    next h => exact finish_exact _ _
+
+/-- The exact semantic expected comparison cost of the finite compiled
+minimum finder, including failed trials and the final output write.
+The initial uniform draw is free in the comparison model. -/
+theorem search_exact (rank : Fin d ≃ Fin d) (hd : 1 < d) (B : ℕ)
+    (Δ : CQState (Store Unit) d) :
+    expectedCost (Control.queries m) (search rank B).code Δ =
+      (Δ.trace : ℝ≥0∞) *
+        ∑ i : Fin d, ((d : ℝ≥0)⁻¹ : ℝ≥0∞) * loopLedger rank B B 1 i := by
+  have h := choose_exact (Control.queries m) (by positivity : 0 < d)
+    (loop rank B B 1 (by decide)) (loopLedger rank B B 1)
+    (loop_exact rank hd B B 1 (by decide))
+  simpa [search, Control.queries, CostFactor] using h Δ
 
 end MultiSearch.ExactCost
 end

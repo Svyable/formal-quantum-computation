@@ -218,7 +218,7 @@ theorem harmonic_tail_le (n k : ℕ) :
     apply add_le_add ih
     apply (inv_le_inv₀ (by positivity) (by positivity)).2
     gcongr
-    positivity
+    exact_mod_cast (show n ≤ n+k by omega)
 
 theorem harmonic_double (n : ℕ) : harmonic (n+n) ≤ harmonic n + 1 := by
   apply (harmonic_tail_le n n).trans
@@ -268,7 +268,7 @@ theorem marked_tariff_sum (rank : Fin d ≃ Fin d) (j : ℕ) (hj : j ≤ d) (r L
 /-- Actual finite-horizon reserve bound with a global depth L and a local
 depth k. A failed block doubles M so the witness k decreases. A success
 resets M to one and the harmonic rank potential pays that reset in expectation. -/
-theorem loop_harmonic (rank : Fin d ≃ Fin d) (B L : ℕ) (hB : B < 8*2^L) (t : ℕ) :
+theorem loop_harmonic (rank : Fin d ≃ Fin d) (B L : ℕ) (hB : B < 8 * 2 ^ L) (t : ℕ) :
     ∀ r M k i, 0 < M → r ≤ B → r < 8*M*2^k →
       loopLedger rank t r M i ≤ (tariff r k L (rank i).val : ℝ≥0∞) := by
   induction t with
@@ -341,7 +341,7 @@ theorem tariff_mono_j (r k L : ℕ) : Monotone (tariff r k L) := by
 An explicit power of two witness L bounds the number of successive
 window doublings. No hypothetical early termination is introduced. -/
 theorem search_harmonic_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
-    (B L : ℕ) (hB : B < 8 * 2^L) (Δ : CQState (Store Unit) d) :
+    (B L : ℕ) (hB : B < 8 * 2 ^ L) (Δ : CQState (Store Unit) d) :
     expectedCost (Control.queries m) (search rank B).code Δ ≤
       (Δ.trace : ℝ≥0∞) * (tariff B L L (d-1) : ℝ≥0∞) := by
   rw [search_exact rank hd B]
@@ -391,7 +391,7 @@ theorem program_harmonic_budget (rank : Fin d ≃ Fin d) (hd : 1 < d)
     unfold tariff
     calc
       _ ≤ (limit m : ℝ≥0)/4 + 6*(m+6) + 6*(m+6)*((m : ℝ≥0)+1) + 1 := by push_cast; gcongr
-      _ = _ := by push_cast; ring
+      _ = _ := by ring
   exact_mod_cast h
 
 /-- Exhausting the unroll horizon still pays the terminal assignment. -/
